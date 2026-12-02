@@ -96,120 +96,143 @@
 
       <div id="tripList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
 
-      <div class="p-3 border-t border-slate-100 bg-slate-50 text-[11px] text-slate-500 flex items-center justify-between">
-        <span><i class="fa-solid fa-cloud text-blue-500 mr-1"></i>Supabase 실시간 동기화</span>
-        <button onclick="resetToSample()" class="text-slate-400 hover:text-slate-600 underline">샘플 복원</button>
+      <div class="p-3 border-t border-slate-100 bg-slate-50 text-[11px] text-slate-500 flex items-center justify-between gap-2">
+        <span class="truncate"><i class="fa-solid fa-cloud text-blue-500 mr-1"></i>실시간 동기화</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="resetToSample()" class="text-slate-500 hover:text-slate-700 underline">샘플 복원</button>
+          <span class="text-slate-300">|</span>
+          <button onclick="deleteAllTrips()" class="text-rose-500 hover:text-rose-700 font-semibold underline">전체 삭제</button>
+        </div>
       </div>
     </aside>
 
     <main class="flex-1 flex flex-col overflow-hidden bg-slate-50">
-      <div id="tripHeader" class="bg-white border-b border-slate-200 px-5 py-4 shrink-0"></div>
-
-      <div class="bg-white border-b border-slate-200 px-5 flex items-center gap-6 text-sm font-semibold shrink-0 overflow-x-auto">
-        <button onclick="switchMainTab('itinerary')" id="tab-itinerary" class="py-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">
-          <i class="fa-solid fa-route mr-1.5"></i>일정 & 동선 지도
-        </button>
-        <button onclick="switchMainTab('wishlist')" id="tab-wishlist" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          <i class="fa-solid fa-bookmark mr-1.5"></i>장소 보관함 <span id="wishlistBadge" class="ml-1 bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full text-xs">0</span>
-        </button>
-        <button onclick="switchMainTab('budget')" id="tab-budget" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          <i class="fa-solid fa-wallet mr-1.5"></i>가계부 & 환율
-        </button>
-        <button onclick="switchMainTab('checklist')" id="tab-checklist" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
-          <i class="fa-solid fa-list-check mr-1.5"></i>준비물 체크리스트
-        </button>
+      <!-- 여행이 0개일 때 안내 화면 -->
+      <div id="emptyStateView" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mb-4 shadow-sm">
+          <i class="fa-solid fa-suitcase-rolling"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800">등록된 여행 일정이 없습니다</h3>
+        <p class="text-xs text-slate-500 mt-1 mb-5">새로운 여행 계획을 만들거나 기본 샘플 데이터를 불러올 수 있습니다.</p>
+        <div class="flex items-center gap-2.5">
+          <button onclick="openNewTripModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition">
+            <i class="fa-solid fa-plus mr-1.5"></i>새 여행 만들기
+          </button>
+          <button onclick="resetToSample()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-4 py-2 rounded-lg text-sm font-semibold transition">
+            샘플 여행 불러오기
+          </button>
+        </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6">
-        <div id="view-itinerary" class="grid grid-cols-1 xl:grid-cols-12 gap-6 h-full">
-          <div class="xl:col-span-7 flex flex-col gap-4">
-            <div class="flex items-center justify-between gap-2 flex-wrap bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-              <div id="dayTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
-              <button onclick="openItemModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
-                <i class="fa-solid fa-plus"></i>일정 추가
+      <!-- 선택된 여행 상세 영역 -->
+      <div id="activeTripView" class="flex-1 flex flex-col overflow-hidden">
+        <div id="tripHeader" class="bg-white border-b border-slate-200 px-5 py-4 shrink-0"></div>
+
+        <div class="bg-white border-b border-slate-200 px-5 flex items-center gap-6 text-sm font-semibold shrink-0 overflow-x-auto">
+          <button onclick="switchMainTab('itinerary')" id="tab-itinerary" class="py-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">
+            <i class="fa-solid fa-route mr-1.5"></i>일정 & 동선 지도
+          </button>
+          <button onclick="switchMainTab('wishlist')" id="tab-wishlist" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            <i class="fa-solid fa-bookmark mr-1.5"></i>장소 보관함 <span id="wishlistBadge" class="ml-1 bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full text-xs">0</span>
+          </button>
+          <button onclick="switchMainTab('budget')" id="tab-budget" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            <i class="fa-solid fa-wallet mr-1.5"></i>가계부 & 환율
+          </button>
+          <button onclick="switchMainTab('checklist')" id="tab-checklist" class="py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            <i class="fa-solid fa-list-check mr-1.5"></i>준비물 체크리스트
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div id="view-itinerary" class="grid grid-cols-1 xl:grid-cols-12 gap-6 h-full">
+            <div class="xl:col-span-7 flex flex-col gap-4">
+              <div class="flex items-center justify-between gap-2 flex-wrap bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+                <div id="dayTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
+                <button onclick="openItemModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+                  <i class="fa-solid fa-plus"></i>일정 추가
+                </button>
+              </div>
+              <div id="timelineContainer" class="space-y-3 pb-10"></div>
+            </div>
+
+            <div class="xl:col-span-5 flex flex-col gap-3">
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[420px] xl:h-[calc(100vh-270px)] sticky top-0">
+                <div class="flex items-center justify-between mb-2 px-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-map-location-dot text-blue-600 mr-1.5"></i>일자별 이동 동선</span>
+                    <span id="mapEngineBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Google Maps</span>
+                  </div>
+                  <span id="mapDistanceSummary" class="text-xs text-slate-500 font-medium">총 이동거리: 0 km</span>
+                </div>
+                <div class="relative w-full flex-1 rounded-lg overflow-hidden border border-slate-100">
+                  <div id="naverMap" class="w-full h-full hidden"></div>
+                  <div id="googleMap" class="w-full h-full hidden"></div>
+                  <div id="leafletMap" class="w-full h-full z-10"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="view-wishlist" class="hidden max-w-4xl mx-auto space-y-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-800">가고 싶은 장소 보관함</h3>
+                <p class="text-xs text-slate-500">관심 장소를 먼저 모아두고, 원하는 날짜의 일정으로 바로 배치하세요.</p>
+              </div>
+              <button onclick="openWishlistModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto">
+                <i class="fa-solid fa-plus"></i>장소 담아두기
               </button>
             </div>
-            <div id="timelineContainer" class="space-y-3 pb-10"></div>
+            <div id="wishlistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
           </div>
 
-          <div class="xl:col-span-5 flex flex-col gap-3">
-            <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[420px] xl:h-[calc(100vh-270px)] sticky top-0">
-              <div class="flex items-center justify-between mb-2 px-1">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-map-location-dot text-blue-600 mr-1.5"></i>일자별 이동 동선</span>
-                  <span id="mapEngineBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Google Maps</span>
+          <div id="view-budget" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="budgetSummaryCards"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-chart-pie text-blue-600 mr-1.5"></i>카테고리별 지출 분석</h3>
+                <div id="categoryBreakdown" class="space-y-3"></div>
+              </div>
+              <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-calculator text-emerald-600 mr-1.5"></i>간편 여행 환율 계산기</h3>
+                <div class="space-y-3">
+                  <div class="flex gap-2">
+                    <select id="calcCurrency" onchange="calculateCurrency()" class="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 font-semibold">
+                      <option value="9.1">일본 엔 (100 JPY ≈ 910 KRW)</option>
+                      <option value="1380">미국 달러 (1 USD ≈ 1,380 KRW)</option>
+                      <option value="1490">유럽 유로 (1 EUR ≈ 1,490 KRW)</option>
+                      <option value="42.5">대만 달러 (1 TWD ≈ 42.5 KRW)</option>
+                      <option value="39.5">태국 바트 (1 THB ≈ 39.5 KRW)</option>
+                    </select>
+                    <input type="number" id="calcForeignInput" oninput="calculateCurrency()" value="1000" class="border border-slate-200 rounded-lg px-3 py-2 text-sm w-full" placeholder="외화 금액 입력" />
+                  </div>
+                  <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 flex items-center justify-between">
+                    <span class="text-xs text-blue-700 font-medium">원화 환산 금액</span>
+                    <span id="calcKrwResult" class="text-lg font-bold text-blue-700">9,100 원</span>
+                  </div>
                 </div>
-                <span id="mapDistanceSummary" class="text-xs text-slate-500 font-medium">총 이동거리: 0 km</span>
-              </div>
-              <!-- 3종 지도 컨테이너 (국내: 네이버 / 해외: 구글 / 폴백: OSM) -->
-              <div class="relative w-full flex-1 rounded-lg overflow-hidden border border-slate-100">
-                <div id="naverMap" class="w-full h-full hidden"></div>
-                <div id="googleMap" class="w-full h-full hidden"></div>
-                <div id="leafletMap" class="w-full h-full z-10"></div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div id="view-wishlist" class="hidden max-w-4xl mx-auto space-y-4">
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="font-bold text-slate-800">가고 싶은 장소 보관함</h3>
-              <p class="text-xs text-slate-500">관심 장소를 먼저 모아두고, 원하는 날짜의 일정으로 바로 배치하세요.</p>
-            </div>
-            <button onclick="openWishlistModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto">
-              <i class="fa-solid fa-plus"></i>장소 담아두기
-            </button>
-          </div>
-          <div id="wishlistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        </div>
-
-        <div id="view-budget" class="hidden max-w-4xl mx-auto space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="budgetSummaryCards"></div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div id="view-checklist" class="hidden max-w-2xl mx-auto space-y-4">
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
-              <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-chart-pie text-blue-600 mr-1.5"></i>카테고리별 지출 분석</h3>
-              <div id="categoryBreakdown" class="space-y-3"></div>
-            </div>
-            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
-              <h3 class="font-bold text-slate-800 text-sm"><i class="fa-solid fa-calculator text-emerald-600 mr-1.5"></i>간편 여행 환율 계산기</h3>
-              <div class="space-y-3">
-                <div class="flex gap-2">
-                  <select id="calcCurrency" onchange="calculateCurrency()" class="border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 font-semibold">
-                    <option value="9.1">일본 엔 (100 JPY ≈ 910 KRW)</option>
-                    <option value="1380">미국 달러 (1 USD ≈ 1,380 KRW)</option>
-                    <option value="1490">유럽 유로 (1 EUR ≈ 1,490 KRW)</option>
-                    <option value="42.5">대만 달러 (1 TWD ≈ 42.5 KRW)</option>
-                    <option value="39.5">태국 바트 (1 THB ≈ 39.5 KRW)</option>
-                  </select>
-                  <input type="number" id="calcForeignInput" oninput="calculateCurrency()" value="1000" class="border border-slate-200 rounded-lg px-3 py-2 text-sm w-full" placeholder="외화 금액 입력" />
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-slate-800">여행 준비물 체크리스트</h3>
+                  <p class="text-xs text-slate-500">일행과 함께 실시간으로 챙길 물건을 체크하세요.</p>
                 </div>
-                <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 flex items-center justify-between">
-                  <span class="text-xs text-blue-700 font-medium">원화 환산 금액</span>
-                  <span id="calcKrwResult" class="text-lg font-bold text-blue-700">9,100 원</span>
-                </div>
+                <span id="checklistProgress" class="text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">0% 완료</span>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="view-checklist" class="hidden max-w-2xl mx-auto space-y-4">
-          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="font-bold text-slate-800">여행 준비물 체크리스트</h3>
-                <p class="text-xs text-slate-500">일행과 함께 실시간으로 챙길 물건을 체크하세요.</p>
+              <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div id="checklistBar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
               </div>
-              <span id="checklistProgress" class="text-sm font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">0% 완료</span>
+              <form onsubmit="addChecklistItem(event)" class="flex gap-2">
+                <input type="text" id="newCheckInput" placeholder="추가할 준비물 입력" class="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" required />
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">추가</button>
+              </form>
+              <div id="checklistItems" class="divide-y divide-slate-100"></div>
             </div>
-            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-              <div id="checklistBar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-            <form onsubmit="addChecklistItem(event)" class="flex gap-2">
-              <input type="text" id="newCheckInput" placeholder="추가할 준비물 입력" class="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" required />
-              <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">추가</button>
-            </form>
-            <div id="checklistItems" class="divide-y divide-slate-100"></div>
           </div>
         </div>
       </div>
@@ -273,7 +296,7 @@
     </div>
   </div>
 
-  <!-- 일정 추가/수정 모달 (명소 검색 & 좌표 자동 추출) -->
+  <!-- 일정 추가/수정 모달 -->
   <div id="itemModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -281,7 +304,6 @@
         <button onclick="closeModal('itemModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <!-- 스마트 명소 검색 박스 -->
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-magnifying-glass text-blue-600 mr-1"></i>명소 / 맛집 검색으로 좌표 자동 입력</span>
@@ -504,6 +526,7 @@
           if (trip) updateMap(trip);
         };
         const script = document.createElement('script');
+        // 신규 네이버 Maps API 파라미터(ncpKeyId) 적용
         script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${NAVER_CLIENT_ID}&submodules=geocoder`;
         script.async = true;
         script.onload = () => {
@@ -572,7 +595,6 @@
       const isDomestic = isDomesticTrip(trip);
       let candidates = [];
 
-      // 1) 국내 여행이고 네이버 Geocoder가 로드되어 있으면 주소 검색 우선 시도
       if (isDomestic && naverMapsReady && window.naver.maps.Service) {
         await new Promise((res) => {
           naver.maps.Service.geocode({ query }, (status, response) => {
@@ -591,7 +613,6 @@
         });
       }
 
-      // 2) Google Places Text Search / Geocoder 시도 (해외 또는 네이버 결과 없을 때)
       if (candidates.length === 0 && googleMapsReady && window.google.maps.places) {
         await new Promise((res) => {
           const dummyDiv = document.createElement('div');
@@ -612,7 +633,6 @@
         });
       }
 
-      // 3) 폴백: 무료 OpenStreetMap Nominatim 검색
       if (candidates.length === 0) {
         try {
           const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`);
@@ -659,13 +679,10 @@
       }
     }
 
-    // 구글/네이버 지도 URL에서 좌표 자동 추출
     function parseMapUrl(url, target) {
       if (!url) return;
-      // 패턴 1: 구글맵 @34.6687,135.5013 또는 !3d34.6687!4d135.5013
       const atMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
       const bangMatch = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-      // 패턴 2: 네이버 지도 c=14140000,4510000 또는 lat= / lng=
       const queryMatch = url.match(/[?&](?:lat|y)=(-?\d+\.\d+).*[?&](?:lng|lon|x)=(-?\d+\.\d+)/);
 
       let lat = null, lng = null;
@@ -754,7 +771,6 @@
     let currentDay = 1;
     let currentFilter = 'all';
 
-    // 지도 인스턴스 3종
     let leafletMap = null, leafletLayers = [];
     let googleMap = null, googleOverlays = [];
     let naverMap = null, naverOverlays = [];
@@ -786,7 +802,6 @@
 
     async function initApp() {
       initLeafletMap();
-      // 구글 & 네이버 지도 SDK 백그라운드 병렬 로드
       await Promise.all([loadGoogleMapsSDK(), loadNaverMapsSDK()]);
       await loadFromCloud();
       subscribeRealtime();
@@ -888,10 +903,76 @@
 
     function getCurrentTrip() { return trips.find(t => t.id === currentTripId); }
 
+    // ==========================================
+    // 5. 여행 개별 삭제 & 전체 삭제 기능
+    // ==========================================
+    async function deleteTrip(tripId) {
+      const target = trips.find(t => t.id === tripId);
+      if (!target) return;
+      if (!confirm(`'${target.title}' 여행 전체(일정·보관함·체크리스트 포함)를 삭제할까요?
+삭제된 데이터는 복구할 수 없습니다.`)) return;
+
+      trips = trips.filter(t => t.id !== tripId);
+      localStorage.setItem('my_triple_trips', JSON.stringify(trips));
+
+      if (currentTripId === tripId) {
+        currentTripId = trips[0]?.id || null;
+        currentDay = 1;
+      }
+      renderAll();
+
+      try {
+        setSyncStatus('saving', '삭제 반영 중...');
+        const { error } = await sbClient.from('trips').delete().eq('id', tripId);
+        if (error) throw error;
+        setSyncStatus('ok', '실시간 동기화 중');
+      } catch (err) {
+        console.error('여행 삭제 오류:', err);
+        setSyncStatus('err', '동기화 오류');
+      }
+    }
+
+    async function deleteAllTrips() {
+      if (trips.length === 0) {
+        alert('삭제할 여행이 없습니다.');
+        return;
+      }
+      if (!confirm(`목록에 있는 여행 ${trips.length}개를 모두 삭제할까요?
+이 작업은 되돌릴 수 없습니다.`)) return;
+
+      const idsToDelete = trips.map(t => t.id);
+      trips = [];
+      currentTripId = null;
+      currentDay = 1;
+      localStorage.setItem('my_triple_trips', JSON.stringify([]));
+      renderAll();
+
+      try {
+        setSyncStatus('saving', '전체 삭제 중...');
+        const { error } = await sbClient.from('trips').delete().in('id', idsToDelete);
+        if (error) throw error;
+        setSyncStatus('ok', '실시간 동기화 중');
+      } catch (err) {
+        console.error('전체 삭제 오류:', err);
+        setSyncStatus('err', '동기화 오류');
+      }
+    }
+
     function renderAll() {
       renderSidebar();
       const trip = getCurrentTrip();
-      if (!trip) return;
+      const emptyEl = document.getElementById('emptyStateView');
+      const activeEl = document.getElementById('activeTripView');
+
+      if (!trip) {
+        emptyEl.classList.remove('hidden');
+        activeEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      activeEl.classList.remove('hidden');
+
       renderHeader(trip);
       renderDayTabs(trip);
       renderTimeline(trip);
@@ -914,18 +995,29 @@
     function renderSidebar() {
       const listEl = document.getElementById('tripList');
       const filtered = trips.filter(t => currentFilter === 'all' || getTripStatus(t).type === currentFilter);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">표시할 여행이 없습니다.</div>`;
+        return;
+      }
+
       listEl.innerHTML = filtered.map(trip => {
         const st = getTripStatus(trip);
         const active = trip.id === currentTripId;
         const dom = isDomesticTrip(trip);
         return `
-          <div onclick="selectTrip('${trip.id}')" class="p-3 rounded-xl cursor-pointer border transition ${active ? 'bg-blue-50/70 border-blue-300 shadow-sm' : 'bg-white border-slate-100 hover:border-slate-300'}">
+          <div onclick="selectTrip('${trip.id}')" class="p-3 rounded-xl cursor-pointer border transition group relative ${active ? 'bg-blue-50/70 border-blue-300 shadow-sm' : 'bg-white border-slate-100 hover:border-slate-300'}">
             <div class="flex items-center justify-between mb-1">
               <div class="flex items-center gap-1">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${st.badgeClass}">${st.label}</span>
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${dom ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}">${dom ? '국내' : '해외'}</span>
               </div>
-              <span class="text-[11px] text-slate-400">${trip.destination}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-400 truncate max-w-[70px]">${trip.destination}</span>
+                <button onclick="event.stopPropagation(); deleteTrip('${trip.id}')" title="이 여행 삭제" class="text-slate-300 hover:text-rose-500 p-1 rounded transition">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
             </div>
             <h4 class="font-bold text-sm text-slate-800 truncate">${trip.title}</h4>
             <p class="text-xs text-slate-500 mt-0.5">${trip.startDate} ~ ${trip.endDate}</p>
@@ -981,6 +1073,9 @@
             </div>
             <button onclick="openReviewModal()" class="px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">
               <i class="fa-solid fa-star mr-1"></i>회고/별점
+            </button>
+            <button onclick="deleteTrip('${trip.id}')" class="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition" title="현재 여행 전체 삭제">
+              <i class="fa-solid fa-trash-can mr-1"></i>여행 삭제
             </button>
           </div>
         </div>
@@ -1095,7 +1190,7 @@
     }
 
     // ==========================================
-    // 5. 듀얼 지도 엔진 렌더링 (국내: 네이버 / 해외: 구글 / 폴백: OSM)
+    // 6. 듀얼 지도 엔진 렌더링
     // ==========================================
     function initLeafletMap() {
       leafletMap = L.map('leafletMap').setView([34.6937, 135.5023], 12);
@@ -1122,7 +1217,6 @@
       }
       document.getElementById('mapDistanceSummary').textContent = items.length > 0 ? `총 직선거리: ${totalDist.toFixed(1)} km` : '좌표 데이터 없음';
 
-      // Case A: 국내 여행 -> 네이버 지도 우선
       if (dom && naverMapsReady && window.naver && window.naver.maps) {
         naverEl.classList.remove('hidden');
         googleEl.classList.add('hidden');
@@ -1133,7 +1227,6 @@
         return;
       }
 
-      // Case B: 해외 여행 -> 구글 지도 우선
       if (!dom && googleMapsReady && window.google && window.google.maps) {
         googleEl.classList.remove('hidden');
         naverEl.classList.add('hidden');
@@ -1144,7 +1237,6 @@
         return;
       }
 
-      // Case C: API 도메인 미등록 또는 로딩 전 -> OpenStreetMap 폴백
       leafletEl.classList.remove('hidden');
       naverEl.classList.add('hidden');
       googleEl.classList.add('hidden');
@@ -1318,7 +1410,7 @@
     }
 
     // ==========================================
-    // 6. 장소 보관함, 가계부, 체크리스트 & CRUD
+    // 7. 장소 보관함, 가계부, 체크리스트 & CRUD
     // ==========================================
     function renderWishlist(trip) {
       const list = trip.wishlist || [];
@@ -1583,6 +1675,7 @@
       if (!confirm('샘플 여행 데이터를 다시 불러올까요?')) return;
       trips = JSON.parse(JSON.stringify(SAMPLE_TRIPS));
       currentTripId = trips[0].id;
+      currentDay = 1;
       for (const t of trips) await saveTripToCloud(t);
       renderAll();
     }
