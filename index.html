@@ -338,7 +338,7 @@
         <!-- 지도 URL / 주소 직접 변환 입력창 -->
         <div class="pt-1 space-y-1">
           <div class="flex gap-1.5">
-            <input type="text" id="itemMapUrlPaste" oninput="parseMapUrl(this.value, 'item')" onkeydown="if(event.key==='Enter'){event.preventDefault(); parseMapUrl(this.value, 'item', true);}" placeholder="구글/네이버 지도 링크 또는 상세 주소 붙여넣기" class="flex-1 bg-white border border-dashed border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 focus:outline-none focus:border-blue-500" />
+            <input type="text" id="itemMapUrlPaste" oninput="parseMapUrl(this.value, 'item')" onkeydown="if(event.key==='Enter'){event.preventDefault(); parseMapUrl(this.value, 'item', true);}" placeholder="네이버/구글 지도 URL 또는 상세 주소 붙여넣기" class="flex-1 bg-white border border-dashed border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 focus:outline-none focus:border-blue-500" />
             <button type="button" onclick="parseMapUrl(document.getElementById('itemMapUrlPaste').value, 'item', true)" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0">좌표 변환</button>
           </div>
           <p id="urlParseStatus" class="hidden text-[11px] font-medium px-1"></p>
@@ -426,7 +426,7 @@
         </div>
         <div id="wishSearchResults" class="hidden max-h-36 overflow-y-auto divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg text-xs"></div>
         <div class="flex gap-1.5 pt-1">
-          <input type="text" id="wishMapUrlPaste" oninput="parseMapUrl(this.value, 'wish')" placeholder="지도 URL 또는 상세 주소 붙여넣기" class="flex-1 bg-white border border-dashed border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600" />
+          <input type="text" id="wishMapUrlPaste" oninput="parseMapUrl(this.value, 'wish')" placeholder="네이버/구글 지도 URL 또는 상세 주소 붙여넣기" class="flex-1 bg-white border border-dashed border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600" />
           <button type="button" onclick="parseMapUrl(document.getElementById('wishMapUrlPaste').value, 'wish', true)" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0">좌표 변환</button>
         </div>
       </div>
@@ -611,7 +611,7 @@
     }
 
     // ==========================================
-    // 3. 통합 명소/주소 검색 (Google Places + Geocoder + Naver + OSM)
+    // 3. 통합 명소/주소 검색 & 네이버/구글 URL 좌표 변환
     // ==========================================
     async function geocodeQueryToCandidates(query, preferDomestic = false) {
       let candidates = [];
@@ -710,7 +710,7 @@
       const candidates = await geocodeQueryToCandidates(query, isDomestic);
 
       if (candidates.length === 0) {
-        resultBox.innerHTML = `<div class="p-2.5 text-slate-400 text-center">검색 결과가 없습니다. 아래 입력창에 상세 주소나 지도 URL을 넣어보세요.</div>`;
+        resultBox.innerHTML = `<div class="p-2.5 text-slate-400 text-center">검색 결과가 없습니다. 아래 입력창에 네이버/구글 지도 URL이나 상세 주소를 넣어보세요.</div>`;
         return;
       }
 
@@ -743,6 +743,14 @@
       }
     }
 
+    // 네이버 지도 Web Mercator (EPSG:3857) 좌표 -> 일반 위도/경도(WGS84) 변환
+    function mercatorToLatLng(x, y) {
+      const R = 6378137.0;
+      const lng = (x / R) * (180 / Math.PI);
+      const lat = (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * (180 / Math.PI);
+      return { lat, lng };
+    }
+
     async function parseMapUrl(inputVal, target, forceAddressSearch = false) {
       const text = (inputVal || '').trim();
       const statusEl = document.getElementById('urlParseStatus');
@@ -755,10 +763,39 @@
       const lngId = target === 'item' ? 'itemLng' : 'wishLng';
       const nameId = target === 'item' ? 'itemPlace' : 'wishName';
 
+      // 1) 네이버 지도 PC URL의 c=14140000.12,4510000.34 (Web Mercator 좌표) 추출 및 변환
+      const naverMercatorMatch = text.match(/(?:[?&/]|%3F|%26)c=(-?\d+(?:\.\d+)?)(?:,|%2C)(-?\d+(?:\.\d+)?)/i);
+      if (naverMercatorMatch) {
+        const mx = parseFloat(naverMercatorMatch[1]);
+        const my = parseFloat(naverMercatorMatch[2]);
+        if (Math.abs(mx) > 1000000 && Math.abs(my) > 1000000) {
+          const { lat, lng } = mercatorToLatLng(mx, my);
+          document.getElementById(latId).value = lat.toFixed(6);
+          document.getElementById(lngId).value = lng.toFixed(6);
+
+          // 네이버 지도 search/검색어/ URL 패턴이 있으면 장소명도 자동 채움
+          const naverSearchMatch = text.match(/\/search\/([^/?#]+)/);
+          if (naverSearchMatch && !document.getElementById(nameId).value) {
+            try {
+              document.getElementById(nameId).value = decodeURIComponent(naverSearchMatch[1]);
+            } catch (e) {}
+          }
+
+          if (statusEl && target === 'item') {
+            statusEl.className = 'text-[11px] font-semibold text-emerald-600 px-1';
+            statusEl.textContent = `✓ 네이버 지도 URL 좌표 변환 완료 (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+            statusEl.classList.remove('hidden');
+          }
+          return;
+        }
+      }
+
+      // 2) 구글맵(!3d/!4d, @lat,lng), 네이버 길찾기/모바일(lat/lng), 일반 좌표 추출
       const bangMatch = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
       const atMatch = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
       const qCoordMatch = text.match(/[?&](?:q|ll|center)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
       const paramLatLng = text.match(/[?&](?:lat|y)=(-?\d+\.\d+).*[?&](?:lng|lon|x)=(-?\d+\.\d+)/i);
+      const naverDirMatch = text.match(/directions\/(-?\d+\.\d+),(-?\d+\.\d+)/);
       const rawCoordMatch = text.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
 
       let lat = null, lng = null;
@@ -766,6 +803,7 @@
       else if (atMatch) { lat = atMatch[1]; lng = atMatch[2]; }
       else if (qCoordMatch) { lat = qCoordMatch[1]; lng = qCoordMatch[2]; }
       else if (paramLatLng) { lat = paramLatLng[1]; lng = paramLatLng[2]; }
+      else if (naverDirMatch) { lng = naverDirMatch[1]; lat = naverDirMatch[2]; }
       else if (rawCoordMatch) { lat = rawCoordMatch[1]; lng = rawCoordMatch[2]; }
 
       if (lat && lng) {
@@ -787,15 +825,27 @@
         return;
       }
 
+      // 3) 단축 URL(maps.app.goo.gl / naver.me) 안내
       if (/maps\.app\.goo\.gl|goo\.gl\/maps|naver\.me/i.test(text)) {
         if (statusEl && target === 'item') {
           statusEl.className = 'text-[11px] font-medium text-amber-600 px-1';
-          statusEl.textContent = '⚠ 단축 링크에는 좌표가 숨겨져 있습니다. 브라우저에서 링크를 연 뒤 전체 주소창 URL 또는 상세 주소를 붙여넣어 주세요.';
+          statusEl.textContent = '⚠ 단축 링크는 브라우저에서 한 번 열어 상단 주소창의 긴 URL(c=... 또는 @...)을 복사해 주세요.';
           statusEl.classList.remove('hidden');
         }
         return;
       }
 
+      // 4) 네이버 지도 URL에 좌표 없이 place/ID만 있는 경우 안내
+      if (/map\.naver\.com/i.test(text)) {
+        if (statusEl && target === 'item') {
+          statusEl.className = 'text-[11px] font-medium text-amber-600 px-1';
+          statusEl.textContent = '⚠ 네이버 지도에서 지도를 살짝 움직여 URL 뒤에 c=숫자,숫자가 붙은 주소를 복사하거나, 도로명 주소를 붙여넣어 주세요.';
+          statusEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      // 5) 일반 주소 텍스트 지오코딩 변환
       if (forceAddressSearch || (!text.startsWith('http') && text.length >= 4)) {
         if (statusEl && target === 'item') {
           statusEl.className = 'text-[11px] font-medium text-blue-600 px-1';
@@ -1269,7 +1319,6 @@
     }
 
     function renderTimeline(trip) {
-      // 사용자가 드래그로 지정한 배열 순서를 그대로 유지 (강제 시간 정렬 제거)
       const items = trip.days[currentDay] || [];
       const container = document.getElementById('timelineContainer');
       const dom = isDomesticTrip(trip);
@@ -1292,7 +1341,6 @@
           ? `<span class="text-xs font-bold text-blue-600">${item.time}</span>`
           : `<span class="text-[11px] font-medium text-slate-400">시간 미정</span>`;
 
-        // 다음 일정과의 이동 구간 정보 (카드 내부 하단에 결합하여 드래그 시에도 깔끔하게 동작)
         let connectorHtml = '';
         if (idx < items.length - 1) {
           const next = items[idx + 1];
@@ -1349,7 +1397,6 @@
 
       container.innerHTML = html;
 
-      // SortableJS 초기화 (카드 전체 또는 손잡이로 드래그 정렬)
       if (window.Sortable) {
         timelineSortable = new Sortable(container, {
           animation: 180,
@@ -1365,7 +1412,6 @@
             const [movedItem] = list.splice(evt.oldIndex, 1);
             list.splice(evt.newIndex, 0, movedItem);
 
-            // 핀 번호·이동 거리·지도 경로 즉시 재계산 및 클라우드 저장
             renderTimeline(currentTrip);
             updateMap(currentTrip);
             await saveTripToCloud(currentTrip);
@@ -1387,7 +1433,6 @@
 
     function updateMap(trip) {
       const dom = isDomesticTrip(trip);
-      // 드래그로 정한 일정 순서를 그대로 지도 경로에 반영
       const items = (trip.days[currentDay] || []).filter(i => i.lat && i.lng);
 
       const naverEl = document.getElementById('naverMap');
