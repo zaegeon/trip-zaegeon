@@ -50,20 +50,17 @@
     </div>
 
     <div class="flex items-center gap-2 sm:gap-3">
-      <!-- 실시간 동기화 상태 표시 -->
       <div id="syncBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="syncText">연결 준비 중...</span>
       </div>
 
-      <!-- 일행 초대 링크 복사 버튼 -->
       <button onclick="copyInviteLink()" class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
         <i class="fa-solid fa-user-plus"></i>
         <span class="hidden sm:inline">일행 초대 링크 복사</span>
         <span class="sm:hidden">공유</span>
       </button>
 
-      <!-- 새 여행 추가 버튼 -->
       <button onclick="openNewTripModal()" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition">
         <i class="fa-solid fa-plus"></i>
         <span>새 여행</span>
@@ -73,8 +70,6 @@
 
   <!-- 메인 레이아웃 -->
   <div class="flex flex-1 overflow-hidden relative">
-    
-    <!-- 좌측 사이드바: 여행 목록 -->
     <aside id="sidebar" class="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 absolute lg:static inset-y-0 left-0 z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
       <div class="p-3 border-b border-slate-100">
         <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
@@ -84,9 +79,7 @@
         </div>
       </div>
 
-      <div id="tripList" class="flex-1 overflow-y-auto p-3 space-y-2">
-        <!-- 여행 카드 목록 렌더링 -->
-      </div>
+      <div id="tripList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
 
       <div class="p-3 border-t border-slate-100 bg-slate-50 text-[11px] text-slate-500 flex items-center justify-between">
         <span><i class="fa-solid fa-cloud text-blue-500 mr-1"></i>Supabase 실시간 동기화</span>
@@ -94,15 +87,9 @@
       </div>
     </aside>
 
-    <!-- 우측 콘텐츠 영역 -->
     <main class="flex-1 flex flex-col overflow-hidden bg-slate-50">
-      
-      <!-- 선택된 여행 상단 배너 -->
-      <div id="tripHeader" class="bg-white border-b border-slate-200 px-5 py-4 shrink-0">
-        <!-- 동적 렌더링 -->
-      </div>
+      <div id="tripHeader" class="bg-white border-b border-slate-200 px-5 py-4 shrink-0"></div>
 
-      <!-- 서브 탭 네비게이션 -->
       <div class="bg-white border-b border-slate-200 px-5 flex items-center gap-6 text-sm font-semibold shrink-0 overflow-x-auto">
         <button onclick="switchMainTab('itinerary')" id="tab-itinerary" class="py-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">
           <i class="fa-solid fa-route mr-1.5"></i>일정 & 동선 지도
@@ -118,30 +105,18 @@
         </button>
       </div>
 
-      <!-- 탭 컨텐츠 영역 -->
       <div class="flex-1 overflow-y-auto p-4 sm:p-6">
-        
-        <!-- 1. 일정 & 지도 탭 -->
         <div id="view-itinerary" class="grid grid-cols-1 xl:grid-cols-12 gap-6 h-full">
-          <!-- 좌측 타임라인 (7칸) -->
           <div class="xl:col-span-7 flex flex-col gap-4">
-            <!-- Day 선택 탭 & 일정 추가 버튼 -->
             <div class="flex items-center justify-between gap-2 flex-wrap bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-              <div id="dayTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                <!-- Day 1, Day 2... -->
-              </div>
+              <div id="dayTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
               <button onclick="openItemModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
                 <i class="fa-solid fa-plus"></i>일정 추가
               </button>
             </div>
-
-            <!-- 타임라인 리스트 -->
-            <div id="timelineContainer" class="space-y-3 pb-10">
-              <!-- 일정 카드들 -->
-            </div>
+            <div id="timelineContainer" class="space-y-3 pb-10"></div>
           </div>
 
-          <!-- 우측 동선 지도 (5칸) -->
           <div class="xl:col-span-5 flex flex-col gap-3">
             <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[420px] xl:h-[calc(100vh-270px)] sticky top-0">
               <div class="flex items-center justify-between mb-2 px-1">
@@ -153,7 +128,6 @@
           </div>
         </div>
 
-        <!-- 2. 장소 보관함 (위시리스트) 탭 -->
         <div id="view-wishlist" class="hidden max-w-4xl mx-auto space-y-4">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -167,7 +141,6 @@
           <div id="wishlistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- 3. 가계부 & 환율 탭 -->
         <div id="view-budget" class="hidden max-w-4xl mx-auto space-y-6">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="budgetSummaryCards"></div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -197,7 +170,6 @@
           </div>
         </div>
 
-        <!-- 4. 준비물 체크리스트 탭 -->
         <div id="view-checklist" class="hidden max-w-2xl mx-auto space-y-4">
           <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
@@ -211,18 +183,17 @@
               <div id="checklistBar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
             </div>
             <form onsubmit="addChecklistItem(event)" class="flex gap-2">
-              <input type="text" id="newCheckInput" placeholder="추가할 준비물 입력 (예: 돼지코 어댑터, 보조배터리)" class="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" required />
+              <input type="text" id="newCheckInput" placeholder="추가할 준비물 입력" class="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" required />
               <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold">추가</button>
             </form>
             <div id="checklistItems" class="divide-y divide-slate-100"></div>
           </div>
         </div>
-
       </div>
     </main>
   </div>
 
-  <!-- 모달 1: 새 여행 생성 -->
+  <!-- 모달들 -->
   <div id="newTripModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -262,7 +233,6 @@
     </div>
   </div>
 
-  <!-- 모달 2: 일정 추가 / 수정 -->
   <div id="itemModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -301,14 +271,13 @@
             <input type="number" step="any" id="itemLng" placeholder="135.5013" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
-        <p class="text-[11px] text-slate-400">* 구글맵에서 장소 우클릭 시 나오는 좌표를 넣으면 지도에 핀이 찍힙니다.</p>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">예상/실제 비용 (원)</label>
           <input type="number" id="itemCost" value="0" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">메모 / 예약번호</label>
-          <textarea id="itemMemo" rows="2" placeholder="예약 시간, 추천 메뉴, 주의사항 등" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></textarea>
+          <textarea id="itemMemo" rows="2" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></textarea>
         </div>
         <div class="border-t border-slate-100 pt-3">
           <label class="block text-xs font-semibold text-amber-600 mb-1">★ 다녀온 후기 & 별점 (선택)</label>
@@ -332,7 +301,6 @@
     </div>
   </div>
 
-  <!-- 모달 3: 장소 보관함 추가 -->
   <div id="wishlistModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -342,7 +310,7 @@
       <form onsubmit="saveWishlistItem(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">장소명</label>
-          <input type="text" id="wishName" required placeholder="예: 이치란 라멘 본점" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="wishName" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -362,16 +330,16 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">위도 (선택)</label>
-            <input type="number" step="any" id="wishLat" placeholder="34.6690" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="any" id="wishLat" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">경도 (선택)</label>
-            <input type="number" step="any" id="wishLng" placeholder="135.5030" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="any" id="wishLng" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">메모</label>
-          <input type="text" id="wishMemo" placeholder="웨이팅 팁, 대표 메뉴 등" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="wishMemo" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('wishlistModal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
@@ -381,7 +349,6 @@
     </div>
   </div>
 
-  <!-- 모달 4: 여행 총평 / 회고 남기기 -->
   <div id="reviewModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -401,11 +368,11 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">베스트 스팟 / 추천 포인트</label>
-          <input type="text" id="tripBestSpotInput" placeholder="예: 유니버설 스튜디오 닌텐도 월드" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="tripBestSpotInput" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">여행 한 줄 총평</label>
-          <textarea id="tripSummaryInput" rows="3" placeholder="이번 여행의 기억에 남는 순간이나 다음 여행을 위한 팁을 적어보세요." class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></textarea>
+          <textarea id="tripSummaryInput" rows="3" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></textarea>
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('reviewModal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
@@ -416,14 +383,10 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. Supabase 실시간 동기화 설정
-    // ==========================================
     const SUPABASE_URL = 'https://fbcbjdmhdiyshbnjvsdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiY2JqZG1oZGl5c2hibmp2c2RtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDQ2MzYsImV4cCI6MjExMTc4MDYzNn0.HDSsOEVlz7SZb94IePbAJlFEEHtygjKHYrIuI9uuj9g';
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // 기본 샘플 데이터
     const SAMPLE_TRIPS = [
       {
         id: 'osaka-2026',
@@ -463,31 +426,6 @@
           { id: 'c4', text: '동전지갑 & 트래블월렛 카드', done: false },
           { id: 'c5', text: '110V 돼지코 어댑터 & 보조배터리', done: false }
         ]
-      },
-      {
-        id: 'tokyo-2025',
-        title: '도쿄 시부야 & 스카이트리 기록',
-        destination: '일본 도쿄',
-        startDate: '2025-07-20',
-        endDate: '2025-07-23',
-        budget: 1200000,
-        rating: 5,
-        bestSpot: '시부야 스카이 일몰 타임',
-        summary: '날씨가 완벽했고 스카이라이너 덕분에 공항 이동이 너무 쾌적했던 여행!',
-        days: {
-          1: [
-            { id: 't1', time: '12:00', category: '이동', place: '나리타 공항 스카이라이너 탑승', lat: 35.7719, lng: 140.3929, cost: 25000, memo: '우에노역까지 41분 소요', rating: 5, review: '좌석 지정이 편하고 빠름' },
-            { id: 't2', time: '17:30', category: '관광', place: '시부야 스카이 전망대', lat: 35.6585, lng: 139.7022, cost: 23000, memo: '일몰 30분 전 입장 예약', rating: 5, review: '도쿄 야경 원탑 명소' }
-          ],
-          2: [
-            { id: 't3', time: '11:00', category: '관광', place: '아사쿠사 센소지 & 나카미세 거리', lat: 35.7148, lng: 139.7967, cost: 15000, memo: '말차 아이스크림 먹기', rating: 4, review: '오전에 가야 사람이 덜함' }
-          ]
-        },
-        wishlist: [],
-        checklist: [
-          { id: 'tc1', text: '여권 & 항공권', done: true },
-          { id: 'tc2', text: '스카이라이너 바우처', done: true }
-        ]
       }
     ];
 
@@ -497,9 +435,7 @@
     let currentFilter = 'all';
     let map = null;
     let mapLayers = [];
-    let isRemoteUpdating = false;
 
-    // 상태 표시 업데이트
     function setSyncStatus(state, text) {
       const dot = document.getElementById('syncDot');
       const label = document.getElementById('syncText');
@@ -517,13 +453,10 @@
       }
     }
 
-    // 초기화: Supabase에서 데이터 불러오기 & 실시간 구독 시작
     async function initApp() {
       initMap();
       await loadFromCloud();
       subscribeRealtime();
-
-      // URL 파라미터(?trip=...)가 있으면 해당 여행 바로 열기
       const params = new URLSearchParams(window.location.search);
       const sharedTripId = params.get('trip');
       if (sharedTripId && trips.some(t => t.id === sharedTripId)) {
@@ -531,7 +464,6 @@
       } else if (trips.length > 0) {
         currentTripId = trips[0].id;
       }
-
       renderAll();
     }
 
@@ -540,16 +472,12 @@
         setSyncStatus('saving', '클라우드 불러오는 중...');
         const { data, error } = await sbClient.from('trips').select('*');
         if (error) throw error;
-
         if (data && data.length > 0) {
           trips = data.map(row => row.data);
           setSyncStatus('ok', '실시간 동기화 중');
         } else {
-          // DB가 비어 있으면 샘플 데이터 초기 업로드
           trips = JSON.parse(JSON.stringify(SAMPLE_TRIPS));
-          for (const t of trips) {
-            await saveTripToCloud(t, true);
-          }
+          for (const t of trips) await saveTripToCloud(t, true);
           setSyncStatus('ok', '실시간 동기화 중');
         }
       } catch (err) {
@@ -585,35 +513,28 @@
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             const incoming = payload.new.data;
             const idx = trips.findIndex(t => t.id === incoming.id);
-            if (idx >= 0) {
-              trips[idx] = incoming;
-            } else {
-              trips.push(incoming);
-            }
+            if (idx >= 0) trips[idx] = incoming;
+            else trips.push(incoming);
             setSyncStatus('ok', '일행 변경사항 반영됨');
             renderAll();
           } else if (payload.eventType === 'DELETE') {
             trips = trips.filter(t => t.id !== payload.old.id);
-            if (currentTripId === payload.old.id) {
-              currentTripId = trips[0]?.id || null;
-            }
+            if (currentTripId === payload.old.id) currentTripId = trips[0]?.id || null;
             renderAll();
           }
         })
         .subscribe();
     }
 
-    // 일행 초대 링크 복사
     function copyInviteLink() {
       if (!currentTripId) return;
       const url = new URL(window.location.href);
       url.searchParams.set('trip', currentTripId);
       navigator.clipboard.writeText(url.toString()).then(() => {
-        alert('일행 초대 링크가 복사되었습니다!\n카톡방에 붙여넣기 하면 일행도 함께 일정을 수정할 수 있습니다.');
+        alert('일행 초대 링크가 복사되었습니다!');
       });
     }
 
-    // 유틸리티: 여행 상태 판별
     function getTripStatus(trip) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -628,15 +549,11 @@
     function getDayCount(trip) {
       const start = new Date(trip.startDate);
       const end = new Date(trip.endDate);
-      const diff = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
-      return Math.max(1, diff);
+      return Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1);
     }
 
-    function getCurrentTrip() {
-      return trips.find(t => t.id === currentTripId);
-    }
+    function getCurrentTrip() { return trips.find(t => t.id === currentTripId); }
 
-    // 전체 화면 렌더링
     function renderAll() {
       renderSidebar();
       const trip = getCurrentTrip();
@@ -653,8 +570,7 @@
     function setTripFilter(filter) {
       currentFilter = filter;
       ['all', 'upcoming', 'past'].forEach(f => {
-        const btn = document.getElementById(`filter-${f}`);
-        btn.className = f === filter
+        document.getElementById(`filter-${f}`).className = f === filter
           ? 'py-1.5 rounded-md bg-white text-blue-600 shadow-sm'
           : 'py-1.5 rounded-md text-slate-500 hover:text-slate-700';
       });
@@ -663,11 +579,7 @@
 
     function renderSidebar() {
       const listEl = document.getElementById('tripList');
-      const filtered = trips.filter(t => {
-        if (currentFilter === 'all') return true;
-        return getTripStatus(t).type === currentFilter;
-      });
-
+      const filtered = trips.filter(t => currentFilter === 'all' || getTripStatus(t).type === currentFilter);
       listEl.innerHTML = filtered.map(trip => {
         const st = getTripStatus(trip);
         const active = trip.id === currentTripId;
@@ -695,7 +607,6 @@
       const st = getTripStatus(trip);
       const totalSpent = Object.values(trip.days || {}).flat().reduce((acc, item) => acc + (Number(item.cost) || 0), 0);
       const stars = trip.rating > 0 ? '★'.repeat(trip.rating) + '☆'.repeat(5 - trip.rating) : '';
-
       document.getElementById('tripHeader').innerHTML = `
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
@@ -729,29 +640,20 @@
     function switchMainTab(tab) {
       ['itinerary', 'wishlist', 'budget', 'checklist'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById(`tab-${t}`);
-        btn.className = t === tab
+        document.getElementById(`tab-${t}`).className = t === tab
           ? 'py-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap'
           : 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
       });
-      if (tab === 'itinerary' && map) {
-        setTimeout(() => map.invalidateSize(), 100);
-      }
+      if (tab === 'itinerary' && map) setTimeout(() => map.invalidateSize(), 100);
     }
 
     function renderDayTabs(trip) {
       const totalDays = getDayCount(trip);
-      const container = document.getElementById('dayTabs');
       let html = '';
       for (let d = 1; d <= totalDays; d++) {
-        const active = d === currentDay;
-        html += `
-          <button onclick="selectDay(${d})" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
-            Day ${d}
-          </button>
-        `;
+        html += `<button onclick="selectDay(${d})" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${d === currentDay ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">Day ${d}</button>`;
       }
-      container.innerHTML = html;
+      document.getElementById('dayTabs').innerHTML = html;
     }
 
     function selectDay(day) {
@@ -762,42 +664,26 @@
       updateMap(trip);
     }
 
-    // 거리 계산 (Haversine)
     function calcDistance(lat1, lon1, lat2, lon2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
       const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     }
 
     function getCategoryBadge(cat) {
-      const map = {
-        '관광': 'bg-purple-100 text-purple-700',
-        '식당': 'bg-orange-100 text-orange-700',
-        '이동': 'bg-sky-100 text-sky-700',
-        '숙소': 'bg-indigo-100 text-indigo-700',
-        '쇼핑': 'bg-pink-100 text-pink-700'
-      };
+      const map = { '관광': 'bg-purple-100 text-purple-700', '식당': 'bg-orange-100 text-orange-700', '이동': 'bg-sky-100 text-sky-700', '숙소': 'bg-indigo-100 text-indigo-700', '쇼핑': 'bg-pink-100 text-pink-700' };
       return map[cat] || 'bg-slate-100 text-slate-700';
     }
 
     function renderTimeline(trip) {
       const items = (trip.days[currentDay] || []).sort((a, b) => a.time.localeCompare(b.time));
       const container = document.getElementById('timelineContainer');
-
       if (items.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-2">
-            <p class="text-slate-500 text-sm font-medium">Day ${currentDay}에 등록된 일정이 없습니다.</p>
-            <p class="text-xs text-slate-400">상단 [일정 추가] 버튼을 누르거나 장소 보관함에서 일정을 가져오세요.</p>
-          </div>
-        `;
+        container.innerHTML = `<div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-2"><p class="text-slate-500 text-sm font-medium">Day ${currentDay}에 등록된 일정이 없습니다.</p></div>`;
         return;
       }
-
       let html = '';
       items.forEach((item, idx) => {
         const stars = item.rating > 0 ? `<span class="text-amber-500 text-xs font-bold ml-2">${'★'.repeat(item.rating)}</span>` : '';
@@ -805,9 +691,7 @@
           <div onclick="focusMapPin(${item.lat}, ${item.lng})" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 transition cursor-pointer group">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-start gap-3">
-                <div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-                  ${idx + 1}
-                </div>
+                <div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-xs font-bold text-blue-600">${item.time}</span>
@@ -829,8 +713,6 @@
             </div>
           </div>
         `;
-
-        // 다음 일정이 있고 둘 다 좌표가 있으면 구간 거리 및 길찾기 버튼 표시
         if (idx < items.length - 1) {
           const next = items[idx + 1];
           if (item.lat && item.lng && next.lat && next.lng) {
@@ -847,87 +729,50 @@
           }
         }
       });
-
       container.innerHTML = html;
     }
 
-    // Leaflet 지도 초기화 및 업데이트
     function initMap() {
       map = L.map('map').setView([34.6937, 135.5023], 12);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap'
-      }).addTo(map);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
     }
 
     function updateMap(trip) {
       if (!map) return;
       mapLayers.forEach(l => map.removeLayer(l));
       mapLayers = [];
-
-      const items = (trip.days[currentDay] || [])
-        .sort((a, b) => a.time.localeCompare(b.time))
-        .filter(i => i.lat && i.lng);
-
+      const items = (trip.days[currentDay] || []).sort((a, b) => a.time.localeCompare(b.time)).filter(i => i.lat && i.lng);
       if (items.length === 0) {
         document.getElementById('mapDistanceSummary').textContent = '좌표 데이터 없음';
         return;
       }
-
       const latlngs = [];
       let totalDist = 0;
-
       items.forEach((item, idx) => {
         const pos = [Number(item.lat), Number(item.lng)];
         latlngs.push(pos);
-        if (idx > 0) {
-          totalDist += calcDistance(latlngs[idx-1][0], latlngs[idx-1][1], pos[0], pos[1]);
-        }
-
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="custom-pin">${idx + 1}</div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14]
-        });
-
-        const marker = L.marker(pos, { icon })
-          .bindPopup(`<strong>${idx + 1}. ${item.place}</strong><br><span style="font-size:11px;color:#64748b">${item.time} · ${item.category}</span>`)
-          .addTo(map);
-        mapLayers.push(marker);
+        if (idx > 0) totalDist += calcDistance(latlngs[idx-1][0], latlngs[idx-1][1], pos[0], pos[1]);
+        const icon = L.divIcon({ className: '', html: `<div class="custom-pin">${idx + 1}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+        mapLayers.push(L.marker(pos, { icon }).bindPopup(`<strong>${idx + 1}. ${item.place}</strong><br><span style="font-size:11px;color:#64748b">${item.time} · ${item.category}</span>`).addTo(map));
       });
-
-      if (latlngs.length > 1) {
-        const polyline = L.polyline(latlngs, { color: '#2563eb', weight: 3, dashArray: '6, 8' }).addTo(map);
-        mapLayers.push(polyline);
-      }
-
+      if (latlngs.length > 1) mapLayers.push(L.polyline(latlngs, { color: '#2563eb', weight: 3, dashArray: '6, 8' }).addTo(map));
       document.getElementById('mapDistanceSummary').textContent = `총 직선거리: ${totalDist.toFixed(1)} km`;
       map.fitBounds(L.latLngBounds(latlngs), { padding: [40, 40], maxZoom: 14 });
     }
 
-    function focusMapPin(lat, lng) {
-      if (lat && lng && map) {
-        map.setView([Number(lat), Number(lng)], 15);
-      }
-    }
+    function focusMapPin(lat, lng) { if (lat && lng && map) map.setView([Number(lat), Number(lng)], 15); }
 
-    // 장소 보관함 (위시리스트)
     function renderWishlist(trip) {
       const list = trip.wishlist || [];
       document.getElementById('wishlistBadge').textContent = list.length;
       const container = document.getElementById('wishlistContainer');
       const totalDays = getDayCount(trip);
-
       if (list.length === 0) {
         container.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-xl border border-dashed border-slate-300 text-center text-sm text-slate-400">보관함에 담긴 장소가 없습니다.</div>`;
         return;
       }
-
       let dayOptions = '';
-      for (let d = 1; d <= totalDays; d++) {
-        dayOptions += `<option value="${d}">Day ${d}에 추가</option>`;
-      }
-
+      for (let d = 1; d <= totalDays; d++) dayOptions += `<option value="${d}">Day ${d}에 추가</option>`;
       container.innerHTML = list.map(w => `
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
           <div>
@@ -939,74 +784,43 @@
             <p class="text-xs text-slate-500 mt-1">${w.memo || '메모 없음'}</p>
           </div>
           <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
-            <select id="assign-day-${w.id}" class="border border-slate-200 rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold">
-              ${dayOptions}
-            </select>
-            <button onclick="moveWishlistToDay('${w.id}')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-1.5 rounded-lg text-xs font-semibold transition">
-              일정으로 배치
-            </button>
+            <select id="assign-day-${w.id}" class="border border-slate-200 rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold">${dayOptions}</select>
+            <button onclick="moveWishlistToDay('${w.id}')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-1.5 rounded-lg text-xs font-semibold transition">일정으로 배치</button>
           </div>
         </div>
       `).join('');
     }
 
-    // 가계부 렌더링
     function renderBudget(trip) {
       const allItems = Object.values(trip.days || {}).flat();
       const totalSpent = allItems.reduce((s, i) => s + (Number(i.cost) || 0), 0);
       const budget = Number(trip.budget) || 0;
       const remain = budget - totalSpent;
-
       document.getElementById('budgetSummaryCards').innerHTML = `
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500">설정 예산</p>
-          <p class="text-xl font-bold text-slate-800 mt-1">${budget.toLocaleString()} 원</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500">총 지출 합계</p>
-          <p class="text-xl font-bold text-blue-600 mt-1">${totalSpent.toLocaleString()} 원</p>
-        </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500">잔여 예산</p>
-          <p class="text-xl font-bold ${remain >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${remain.toLocaleString()} 원</p>
-        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">설정 예산</p><p class="text-xl font-bold text-slate-800 mt-1">${budget.toLocaleString()} 원</p></div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">총 지출 합계</p><p class="text-xl font-bold text-blue-600 mt-1">${totalSpent.toLocaleString()} 원</p></div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">잔여 예산</p><p class="text-xl font-bold ${remain >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${remain.toLocaleString()} 원</p></div>
       `;
-
       const cats = ['식당', '숙소', '이동', '관광', '쇼핑'];
-      const breakdownEl = document.getElementById('categoryBreakdown');
-      breakdownEl.innerHTML = cats.map(c => {
+      document.getElementById('categoryBreakdown').innerHTML = cats.map(c => {
         const sum = allItems.filter(i => i.category === c).reduce((s, i) => s + (Number(i.cost) || 0), 0);
         const pct = totalSpent > 0 ? Math.round((sum / totalSpent) * 100) : 0;
-        return `
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1">
-              <span>${c}</span>
-              <span>${sum.toLocaleString()}원 (${pct}%)</span>
-            </div>
-            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-              <div class="bg-blue-600 h-full" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
+        return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${c}</span><span>${sum.toLocaleString()}원 (${pct}%)</span></div><div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-blue-600 h-full" style="width: ${pct}%"></div></div></div>`;
       }).join('');
     }
 
     function calculateCurrency() {
       const rate = Number(document.getElementById('calcCurrency').value);
       const amount = Number(document.getElementById('calcForeignInput').value) || 0;
-      const krw = Math.round(rate * amount);
-      document.getElementById('calcKrwResult').textContent = `${krw.toLocaleString()} 원`;
+      document.getElementById('calcKrwResult').textContent = `${Math.round(rate * amount).toLocaleString()} 원`;
     }
 
-    // 체크리스트
     function renderChecklist(trip) {
       const list = trip.checklist || [];
       const doneCount = list.filter(i => i.done).length;
       const pct = list.length > 0 ? Math.round((doneCount / list.length) * 100) : 0;
-
       document.getElementById('checklistProgress').textContent = `${pct}% 완료 (${doneCount}/${list.length})`;
       document.getElementById('checklistBar').style.width = `${pct}%`;
-
       document.getElementById('checklistItems').innerHTML = list.map(item => `
         <div class="py-3 flex items-center justify-between gap-3">
           <label class="flex items-center gap-3 cursor-pointer flex-1">
@@ -1018,7 +832,6 @@
       `).join('');
     }
 
-    // CRUD 핸들러
     function openNewTripModal() { document.getElementById('newTripModal').classList.remove('hidden'); }
     function openWishlistModal() { document.getElementById('wishlistModal').classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
@@ -1032,15 +845,8 @@
         startDate: document.getElementById('ntStart').value,
         endDate: document.getElementById('ntEnd').value,
         budget: Number(document.getElementById('ntBudget').value) || 0,
-        rating: 0,
-        bestSpot: '',
-        summary: '',
-        days: { 1: [] },
-        wishlist: [],
-        checklist: [
-          { id: 'c' + Date.now(), text: '신분증 / 여권 챙기기', done: false },
-          { id: 'c' + (Date.now()+1), text: '충전기 & 보조배터리', done: false }
-        ]
+        rating: 0, bestSpot: '', summary: '', days: { 1: [] }, wishlist: [],
+        checklist: [{ id: 'c' + Date.now(), text: '신분증 / 여권 챙기기', done: false }]
       };
       trips.unshift(newTrip);
       currentTripId = newTrip.id;
@@ -1085,7 +891,6 @@
       const trip = getCurrentTrip();
       if (!trip.days[currentDay]) trip.days[currentDay] = [];
       const editId = document.getElementById('editItemId').value;
-
       const payload = {
         id: editId || 'item-' + Date.now(),
         time: document.getElementById('itemTime').value,
@@ -1098,14 +903,12 @@
         rating: Number(document.getElementById('itemRating').value) || 0,
         review: document.getElementById('itemReview').value
       };
-
       if (editId) {
         const idx = trip.days[currentDay].findIndex(i => i.id === editId);
         if (idx >= 0) trip.days[currentDay][idx] = payload;
       } else {
         trip.days[currentDay].push(payload);
       }
-
       closeModal('itemModal');
       renderAll();
       await saveTripToCloud(trip);
@@ -1143,18 +946,9 @@
       if (!wish) return;
       const targetDay = Number(document.getElementById(`assign-day-${wishId}`).value);
       if (!trip.days[targetDay]) trip.days[targetDay] = [];
-
       trip.days[targetDay].push({
-        id: 'item-' + Date.now(),
-        time: '14:00',
-        category: wish.category,
-        place: wish.name,
-        lat: wish.lat,
-        lng: wish.lng,
-        cost: wish.cost,
-        memo: wish.memo,
-        rating: 0,
-        review: ''
+        id: 'item-' + Date.now(), time: '14:00', category: wish.category, place: wish.name,
+        lat: wish.lat, lng: wish.lng, cost: wish.cost, memo: wish.memo, rating: 0, review: ''
       });
       trip.wishlist = trip.wishlist.filter(w => w.id !== wishId);
       currentDay = targetDay;
