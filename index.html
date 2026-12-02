@@ -26,6 +26,21 @@
       border: 2.5px solid white;
       box-shadow: 0 3px 8px rgba(0,0,0,0.3);
     }
+    .custom-pin-naver {
+      background-color: #03c75a;
+      color: white;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      border: 2.5px solid white;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    }
+    .pac-container { z-index: 9999 !important; border-radius: 12px; margin-top: 4px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
   </style>
@@ -44,7 +59,7 @@
         </span>
         <div>
           <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">My Triple Log</h1>
-          <p class="text-[11px] text-slate-400 hidden sm:block">여행 계획부터 동선 지도·가계부·회고까지</p>
+          <p class="text-[11px] text-slate-400 hidden sm:block">국내(네이버)·해외(구글) 지도 & 실시간 여행 아카이브</p>
         </div>
       </div>
     </div>
@@ -120,10 +135,18 @@
           <div class="xl:col-span-5 flex flex-col gap-3">
             <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[420px] xl:h-[calc(100vh-270px)] sticky top-0">
               <div class="flex items-center justify-between mb-2 px-1">
-                <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-map-location-dot text-blue-600 mr-1.5"></i>일자별 이동 동선</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-map-location-dot text-blue-600 mr-1.5"></i>일자별 이동 동선</span>
+                  <span id="mapEngineBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700">Google Maps</span>
+                </div>
                 <span id="mapDistanceSummary" class="text-xs text-slate-500 font-medium">총 이동거리: 0 km</span>
               </div>
-              <div id="map" class="w-full flex-1 rounded-lg z-10 border border-slate-100"></div>
+              <!-- 3종 지도 컨테이너 (국내: 네이버 / 해외: 구글 / 폴백: OSM) -->
+              <div class="relative w-full flex-1 rounded-lg overflow-hidden border border-slate-100">
+                <div id="naverMap" class="w-full h-full hidden"></div>
+                <div id="googleMap" class="w-full h-full hidden"></div>
+                <div id="leafletMap" class="w-full h-full z-10"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -193,7 +216,7 @@
     </main>
   </div>
 
-  <!-- 모달들 -->
+  <!-- 새 여행 생성 모달 -->
   <div id="newTripModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -202,13 +225,30 @@
       </div>
       <form onsubmit="createNewTrip(event)" class="space-y-3">
         <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">여행 지역 구분 (지도 자동 선택)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="ntRegion" value="overseas" checked class="peer hidden" />
+              <div class="border border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 rounded-lg p-2.5 text-center text-xs font-bold transition">
+                <i class="fa-solid fa-earth-asia mr-1"></i>해외 (구글 지도)
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="ntRegion" value="domestic" class="peer hidden" />
+              <div class="border border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 rounded-lg p-2.5 text-center text-xs font-bold transition">
+                <i class="fa-solid fa-map-pin mr-1"></i>국내 (네이버 지도)
+              </div>
+            </label>
+          </div>
+        </div>
+        <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">여행 제목</label>
-          <input type="text" id="ntTitle" required placeholder="예: 후쿠오카 식도락 2박 3일" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="ntTitle" required placeholder="예: 제주도 동쪽 2박 3일 / 후쿠오카 식도락" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">여행지 / 도시</label>
-            <input type="text" id="ntDest" required placeholder="예: 일본 후쿠오카" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="ntDest" required placeholder="예: 제주도 또는 후쿠오카" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">총 예산 (원)</label>
@@ -233,12 +273,30 @@
     </div>
   </div>
 
+  <!-- 일정 추가/수정 모달 (명소 검색 & 좌표 자동 추출) -->
   <div id="itemModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 id="itemModalTitle" class="font-bold text-lg">일정 추가</h3>
         <button onclick="closeModal('itemModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
+
+      <!-- 스마트 명소 검색 박스 -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-magnifying-glass text-blue-600 mr-1"></i>명소 / 맛집 검색으로 좌표 자동 입력</span>
+          <span id="searchEngineHint" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">Google Places</span>
+        </div>
+        <div class="flex gap-1.5">
+          <input type="text" id="placeSearchInput" placeholder="맛집, 관광지, 주소를 입력하세요..." onkeydown="if(event.key==='Enter'){event.preventDefault(); searchPlaces('item');}" class="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+          <button type="button" onclick="searchPlaces('item')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">검색</button>
+        </div>
+        <div id="itemSearchResults" class="hidden max-h-40 overflow-y-auto divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg text-xs"></div>
+        <div class="pt-1">
+          <input type="text" id="itemMapUrlPaste" oninput="parseMapUrl(this.value, 'item')" placeholder="또는 구글/네이버 지도 URL을 붙여넣으면 좌표 자동 추출" class="w-full bg-white border border-dashed border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
       <form onsubmit="saveScheduleItem(event)" class="space-y-3">
         <input type="hidden" id="editItemId" />
         <div class="grid grid-cols-2 gap-3">
@@ -264,11 +322,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">위도 (Latitude)</label>
-            <input type="number" step="any" id="itemLat" placeholder="34.6687" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="any" id="itemLat" placeholder="34.6687" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">경도 (Longitude)</label>
-            <input type="number" step="any" id="itemLng" placeholder="135.5013" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="any" id="itemLng" placeholder="135.5013" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50" />
           </div>
         </div>
         <div>
@@ -301,12 +359,23 @@
     </div>
   </div>
 
+  <!-- 장소 보관함 모달 -->
   <div id="wishlistModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-lg">장소 보관함에 담기</h3>
         <button onclick="closeModal('wishlistModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <span class="text-xs font-bold text-slate-700 block"><i class="fa-solid fa-magnifying-glass text-blue-600 mr-1"></i>장소 검색으로 좌표 자동 입력</span>
+        <div class="flex gap-1.5">
+          <input type="text" id="wishSearchInput" placeholder="맛집, 카페, 명소 검색..." onkeydown="if(event.key==='Enter'){event.preventDefault(); searchPlaces('wish');}" class="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs" />
+          <button type="button" onclick="searchPlaces('wish')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">검색</button>
+        </div>
+        <div id="wishSearchResults" class="hidden max-h-36 overflow-y-auto divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg text-xs"></div>
+      </div>
+
       <form onsubmit="saveWishlistItem(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">장소명</label>
@@ -330,11 +399,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">위도 (선택)</label>
-            <input type="number" step="any" id="wishLat" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="any" id="wishLat" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">경도 (선택)</label>
-            <input type="number" step="any" id="wishLng" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" step="any" id="wishLng" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50" />
           </div>
         </div>
         <div>
@@ -349,6 +418,7 @@
     </div>
   </div>
 
+  <!-- 회고 모달 -->
   <div id="reviewModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
@@ -383,13 +453,239 @@
   </div>
 
   <script>
+    // ==========================================
+    // 1. API 키 및 클라우드 설정
+    // ==========================================
     const SUPABASE_URL = 'https://fbcbjdmhdiyshbnjvsdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiY2JqZG1oZGl5c2hibmp2c2RtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDQ2MzYsImV4cCI6MjExMTc4MDYzNn0.HDSsOEVlz7SZb94IePbAJlFEEHtygjKHYrIuI9uuj9g';
+    const GOOGLE_MAPS_API_KEY = 'AIzaSyAtGSv5YbFXWrpuPcxJNvSxjtAwDpkxth4';
+    const NAVER_CLIENT_ID = 'k7fet23yb2';
+
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // ==========================================
+    // 2. 지도 SDK 동적 로더 (Google Maps & Naver Maps)
+    // ==========================================
+    let googleMapsReady = false;
+    let naverMapsReady = false;
+    let googleAutocompleteItem = null;
+    let googleAutocompleteWish = null;
+
+    function loadGoogleMapsSDK() {
+      return new Promise((resolve) => {
+        if (window.google && window.google.maps) {
+          googleMapsReady = true;
+          return resolve(true);
+        }
+        window.initGoogleCallback = () => {
+          googleMapsReady = true;
+          initGoogleAutocompletes();
+          resolve(true);
+        };
+        const script = document.createElement('script');
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places&language=ko&callback=initGoogleCallback`;
+        script.async = true;
+        script.defer = true;
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+      });
+    }
+
+    function loadNaverMapsSDK() {
+      return new Promise((resolve) => {
+        if (window.naver && window.naver.maps) {
+          naverMapsReady = true;
+          return resolve(true);
+        }
+        window.navermap_authFailure = () => {
+          console.warn('Naver Maps 인증 실패 - OpenStreetMap으로 자동 전환합니다.');
+          naverMapsReady = false;
+          const trip = getCurrentTrip();
+          if (trip) updateMap(trip);
+        };
+        const script = document.createElement('script');
+        script.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpClientId=${NAVER_CLIENT_ID}&submodules=geocoder`;
+        script.async = true;
+        script.onload = () => {
+          if (window.naver && window.naver.maps) {
+            naverMapsReady = true;
+            resolve(true);
+          } else {
+            resolve(false);
+          }
+        };
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+      });
+    }
+
+    function initGoogleAutocompletes() {
+      if (!window.google || !window.google.maps || !window.google.maps.places) return;
+      const itemInput = document.getElementById('placeSearchInput');
+      const wishInput = document.getElementById('wishSearchInput');
+
+      if (itemInput && !googleAutocompleteItem) {
+        googleAutocompleteItem = new google.maps.places.Autocomplete(itemInput, {
+          fields: ['name', 'geometry', 'formatted_address']
+        });
+        googleAutocompleteItem.addListener('place_changed', () => {
+          const place = googleAutocompleteItem.getPlace();
+          if (place && place.geometry && place.geometry.location) {
+            document.getElementById('itemPlace').value = place.name || itemInput.value;
+            document.getElementById('itemLat').value = place.geometry.location.lat().toFixed(6);
+            document.getElementById('itemLng').value = place.geometry.location.lng().toFixed(6);
+            document.getElementById('itemSearchResults').classList.add('hidden');
+          }
+        });
+      }
+
+      if (wishInput && !googleAutocompleteWish) {
+        googleAutocompleteWish = new google.maps.places.Autocomplete(wishInput, {
+          fields: ['name', 'geometry', 'formatted_address']
+        });
+        googleAutocompleteWish.addListener('place_changed', () => {
+          const place = googleAutocompleteWish.getPlace();
+          if (place && place.geometry && place.geometry.location) {
+            document.getElementById('wishName').value = place.name || wishInput.value;
+            document.getElementById('wishLat').value = place.geometry.location.lat().toFixed(6);
+            document.getElementById('wishLng').value = place.geometry.location.lng().toFixed(6);
+            document.getElementById('wishSearchResults').classList.add('hidden');
+          }
+        });
+      }
+    }
+
+    // ==========================================
+    // 3. 통합 명소 검색 & URL 좌표 파싱
+    // ==========================================
+    async function searchPlaces(target) {
+      const inputId = target === 'item' ? 'placeSearchInput' : 'wishSearchInput';
+      const resultId = target === 'item' ? 'itemSearchResults' : 'wishSearchResults';
+      const query = document.getElementById(inputId).value.trim();
+      const resultBox = document.getElementById(resultId);
+      if (!query) return;
+
+      resultBox.classList.remove('hidden');
+      resultBox.innerHTML = `<div class="p-2.5 text-slate-400 text-center"><i class="fa-solid fa-spinner fa-spin mr-1"></i>장소 검색 중...</div>`;
+
+      const trip = getCurrentTrip();
+      const isDomestic = isDomesticTrip(trip);
+      let candidates = [];
+
+      // 1) 국내 여행이고 네이버 Geocoder가 로드되어 있으면 주소 검색 우선 시도
+      if (isDomestic && naverMapsReady && window.naver.maps.Service) {
+        await new Promise((res) => {
+          naver.maps.Service.geocode({ query }, (status, response) => {
+            if (status === naver.maps.Service.Status.OK && response.v2 && response.v2.addresses) {
+              response.v2.addresses.forEach(addr => {
+                candidates.push({
+                  name: addr.roadAddress || addr.jibunAddress || query,
+                  sub: addr.jibunAddress || '네이버 지도 주소',
+                  lat: parseFloat(addr.y),
+                  lng: parseFloat(addr.x)
+                });
+              });
+            }
+            res();
+          });
+        });
+      }
+
+      // 2) Google Places Text Search / Geocoder 시도 (해외 또는 네이버 결과 없을 때)
+      if (candidates.length === 0 && googleMapsReady && window.google.maps.places) {
+        await new Promise((res) => {
+          const dummyDiv = document.createElement('div');
+          const service = new google.maps.places.PlacesService(dummyDiv);
+          service.textSearch({ query }, (results, status) => {
+            if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+              results.slice(0, 6).forEach(r => {
+                candidates.push({
+                  name: r.name,
+                  sub: r.formatted_address || '',
+                  lat: r.geometry.location.lat(),
+                  lng: r.geometry.location.lng()
+                });
+              });
+            }
+            res();
+          });
+        });
+      }
+
+      // 3) 폴백: 무료 OpenStreetMap Nominatim 검색
+      if (candidates.length === 0) {
+        try {
+          const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`);
+          const data = await resp.json();
+          data.forEach(d => {
+            candidates.push({
+              name: d.display_name.split(',')[0],
+              sub: d.display_name,
+              lat: parseFloat(d.lat),
+              lng: parseFloat(d.lon)
+            });
+          });
+        } catch (e) { console.error(e); }
+      }
+
+      if (candidates.length === 0) {
+        resultBox.innerHTML = `<div class="p-2.5 text-slate-400 text-center">검색 결과가 없습니다. 지도 URL을 붙여넣거나 직접 입력해주세요.</div>`;
+        return;
+      }
+
+      resultBox.innerHTML = candidates.map((c, idx) => `
+        <button type="button" onclick="applySearchCandidate('${target}', ${idx})" class="w-full text-left px-3 py-2 hover:bg-blue-50 transition flex flex-col">
+          <span class="font-bold text-slate-800">${c.name}</span>
+          <span class="text-[10px] text-slate-400 truncate">${c.sub} (${c.lat.toFixed(4)}, ${c.lng.toFixed(4)})</span>
+        </button>
+      `).join('');
+
+      window._lastSearchCandidates = candidates;
+    }
+
+    function applySearchCandidate(target, idx) {
+      const c = (window._lastSearchCandidates || [])[idx];
+      if (!c) return;
+      if (target === 'item') {
+        document.getElementById('itemPlace').value = c.name;
+        document.getElementById('itemLat').value = c.lat.toFixed(6);
+        document.getElementById('itemLng').value = c.lng.toFixed(6);
+        document.getElementById('itemSearchResults').classList.add('hidden');
+      } else {
+        document.getElementById('wishName').value = c.name;
+        document.getElementById('wishLat').value = c.lat.toFixed(6);
+        document.getElementById('wishLng').value = c.lng.toFixed(6);
+        document.getElementById('wishSearchResults').classList.add('hidden');
+      }
+    }
+
+    // 구글/네이버 지도 URL에서 좌표 자동 추출
+    function parseMapUrl(url, target) {
+      if (!url) return;
+      // 패턴 1: 구글맵 @34.6687,135.5013 또는 !3d34.6687!4d135.5013
+      const atMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      const bangMatch = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+      // 패턴 2: 네이버 지도 c=14140000,4510000 또는 lat= / lng=
+      const queryMatch = url.match(/[?&](?:lat|y)=(-?\d+\.\d+).*[?&](?:lng|lon|x)=(-?\d+\.\d+)/);
+
+      let lat = null, lng = null;
+      if (bangMatch) { lat = bangMatch[1]; lng = bangMatch[2]; }
+      else if (atMatch) { lat = atMatch[1]; lng = atMatch[2]; }
+      else if (queryMatch) { lat = queryMatch[1]; lng = queryMatch[2]; }
+
+      if (lat && lng && target === 'item') {
+        document.getElementById('itemLat').value = parseFloat(lat).toFixed(6);
+        document.getElementById('itemLng').value = parseFloat(lng).toFixed(6);
+      }
+    }
+
+    // ==========================================
+    // 4. 기본 데이터 및 상태 관리
+    // ==========================================
     const SAMPLE_TRIPS = [
       {
         id: 'osaka-2026',
+        region: 'overseas',
         title: '오사카 & 교토 3박 4일 먹방 투어',
         destination: '일본 오사카',
         startDate: '2026-07-24',
@@ -422,9 +718,33 @@
         checklist: [
           { id: 'c1', text: '여권 (유효기간 6개월 이상 확인)', done: true },
           { id: 'c2', text: '비짓재팬웹(Visit Japan Web) QR 등록', done: true },
-          { id: 'c3', text: '일본 eSIM / 로밍 신청', done: false },
-          { id: 'c4', text: '동전지갑 & 트래블월렛 카드', done: false },
-          { id: 'c5', text: '110V 돼지코 어댑터 & 보조배터리', done: false }
+          { id: 'c3', text: '일본 eSIM / 로밍 신청', done: false }
+        ]
+      },
+      {
+        id: 'jeju-sample',
+        region: 'domestic',
+        title: '제주도 애월 & 성산 2박 3일 힐링',
+        destination: '대한민국 제주',
+        startDate: '2026-10-10',
+        endDate: '2026-10-12',
+        budget: 850000,
+        rating: 0,
+        bestSpot: '',
+        summary: '',
+        days: {
+          1: [
+            { id: 'j1', time: '10:30', category: '이동', place: '제주국제공항 렌터카 픽업', lat: 33.5104, lng: 126.4914, cost: 130000, memo: '셔틀버스 승차장 5번 구역' },
+            { id: 'j2', time: '13:00', category: '식당', place: '애월 카페거리 & 해물라면', lat: 33.4623, lng: 126.3106, cost: 32000, memo: '오션뷰 창가 자리' }
+          ],
+          2: [
+            { id: 'j3', time: '10:00', category: '관광', place: '성산일출봉 & 광치기해변', lat: 33.4581, lng: 126.9425, cost: 10000, memo: '오전 산책 코스' }
+          ]
+        },
+        wishlist: [],
+        checklist: [
+          { id: 'jc1', text: '운전면허증 (렌터카 필수)', done: true },
+          { id: 'jc2', text: '보조배터리 & 선글라스', done: false }
         ]
       }
     ];
@@ -433,8 +753,19 @@
     let currentTripId = null;
     let currentDay = 1;
     let currentFilter = 'all';
-    let map = null;
-    let mapLayers = [];
+
+    // 지도 인스턴스 3종
+    let leafletMap = null, leafletLayers = [];
+    let googleMap = null, googleOverlays = [];
+    let naverMap = null, naverOverlays = [];
+
+    function isDomesticTrip(trip) {
+      if (!trip) return false;
+      if (trip.region === 'domestic') return true;
+      if (trip.region === 'overseas') return false;
+      const dest = (trip.destination || '') + (trip.title || '');
+      return /한국|서울|부산|제주|강릉|속초|여수|전주|경주|인천|대구|대전|광주|수원|국내/.test(dest);
+    }
 
     function setSyncStatus(state, text) {
       const dot = document.getElementById('syncDot');
@@ -454,9 +785,12 @@
     }
 
     async function initApp() {
-      initMap();
+      initLeafletMap();
+      // 구글 & 네이버 지도 SDK 백그라운드 병렬 로드
+      await Promise.all([loadGoogleMapsSDK(), loadNaverMapsSDK()]);
       await loadFromCloud();
       subscribeRealtime();
+
       const params = new URLSearchParams(window.location.search);
       const sharedTripId = params.get('trip');
       if (sharedTripId && trips.some(t => t.id === sharedTripId)) {
@@ -583,10 +917,14 @@
       listEl.innerHTML = filtered.map(trip => {
         const st = getTripStatus(trip);
         const active = trip.id === currentTripId;
+        const dom = isDomesticTrip(trip);
         return `
           <div onclick="selectTrip('${trip.id}')" class="p-3 rounded-xl cursor-pointer border transition ${active ? 'bg-blue-50/70 border-blue-300 shadow-sm' : 'bg-white border-slate-100 hover:border-slate-300'}">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${st.badgeClass}">${st.label}</span>
+              <div class="flex items-center gap-1">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${st.badgeClass}">${st.label}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${dom ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}">${dom ? '국내' : '해외'}</span>
+              </div>
               <span class="text-[11px] text-slate-400">${trip.destination}</span>
             </div>
             <h4 class="font-bold text-sm text-slate-800 truncate">${trip.title}</h4>
@@ -603,15 +941,27 @@
       renderAll();
     }
 
+    async function toggleTripRegion(tripId) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+      trip.region = isDomesticTrip(trip) ? 'overseas' : 'domestic';
+      renderAll();
+      await saveTripToCloud(trip);
+    }
+
     function renderHeader(trip) {
       const st = getTripStatus(trip);
+      const dom = isDomesticTrip(trip);
       const totalSpent = Object.values(trip.days || {}).flat().reduce((acc, item) => acc + (Number(item.cost) || 0), 0);
       const stars = trip.rating > 0 ? '★'.repeat(trip.rating) + '☆'.repeat(5 - trip.rating) : '';
       document.getElementById('tripHeader').innerHTML = `
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <div class="flex items-center gap-2 mb-1">
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
               <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${st.badgeClass}">${st.label}</span>
+              <button onclick="toggleTripRegion('${trip.id}')" title="클릭 시 국내(네이버)/해외(구글) 지도를 전환합니다" class="text-xs font-bold px-2.5 py-0.5 rounded-full border transition ${dom ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'}">
+                <i class="fa-solid fa-repeat mr-1"></i>${dom ? '국내 · 네이버 지도' : '해외 · 구글 지도'}
+              </button>
               <span class="text-xs font-medium text-slate-500"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${trip.destination}</span>
               <span class="text-xs text-slate-400">| ${trip.startDate} ~ ${trip.endDate}</span>
             </div>
@@ -644,7 +994,10 @@
           ? 'py-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap'
           : 'py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap';
       });
-      if (tab === 'itinerary' && map) setTimeout(() => map.invalidateSize(), 100);
+      if (tab === 'itinerary') {
+        const trip = getCurrentTrip();
+        if (trip) setTimeout(() => updateMap(trip), 100);
+      }
     }
 
     function renderDayTabs(trip) {
@@ -680,18 +1033,22 @@
     function renderTimeline(trip) {
       const items = (trip.days[currentDay] || []).sort((a, b) => a.time.localeCompare(b.time));
       const container = document.getElementById('timelineContainer');
+      const dom = isDomesticTrip(trip);
+
       if (items.length === 0) {
         container.innerHTML = `<div class="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-2"><p class="text-slate-500 text-sm font-medium">Day ${currentDay}에 등록된 일정이 없습니다.</p></div>`;
         return;
       }
+
       let html = '';
       items.forEach((item, idx) => {
         const stars = item.rating > 0 ? `<span class="text-amber-500 text-xs font-bold ml-2">${'★'.repeat(item.rating)}</span>` : '';
+        const pinColor = dom ? 'bg-emerald-600' : 'bg-blue-600';
         html += `
           <div onclick="focusMapPin(${item.lat}, ${item.lng})" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 transition cursor-pointer group">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-start gap-3">
-                <div class="w-7 h-7 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</div>
+                <div class="w-7 h-7 rounded-full ${pinColor} text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-xs font-bold text-blue-600">${item.time}</span>
@@ -717,12 +1074,17 @@
           const next = items[idx + 1];
           if (item.lat && item.lng && next.lat && next.lng) {
             const dist = calcDistance(item.lat, item.lng, next.lat, next.lng).toFixed(1);
-            const gmapUrl = `https://www.google.com/maps/dir/?api=1&origin=${item.lat},${item.lng}&destination=${next.lat},${next.lng}&travelmode=transit`;
+            const dirUrl = dom
+              ? `https://map.naver.com/p/directions/${item.lng},${item.lat},${encodeURIComponent(item.place)}/${next.lng},${next.lat},${encodeURIComponent(next.place)}/-/transit`
+              : `https://www.google.com/maps/dir/?api=1&origin=${item.lat},${item.lng}&destination=${next.lat},${next.lng}&travelmode=transit`;
+            const dirLabel = dom ? '네이버 길찾기' : '구글맵 길찾기';
+            const dirColor = dom ? 'text-emerald-600' : 'text-blue-600';
+
             html += `
-              <div class="flex items-center justify-between px-4 py-1.5 ml-3 border-l-2 border-dashed border-blue-200 text-xs text-slate-500">
-                <span><i class="fa-solid fa-arrow-down text-blue-400 mr-1.5"></i>직선거리 약 <strong>${dist} km</strong></span>
-                <a href="${gmapUrl}" target="_blank" class="text-blue-600 hover:underline font-semibold flex items-center gap-1">
-                  <i class="fa-solid fa-diamond-turn-right"></i>구글맵 길찾기
+              <div class="flex items-center justify-between px-4 py-1.5 ml-3 border-l-2 border-dashed border-slate-300 text-xs text-slate-500">
+                <span><i class="fa-solid fa-arrow-down text-slate-400 mr-1.5"></i>직선거리 약 <strong>${dist} km</strong></span>
+                <a href="${dirUrl}" target="_blank" class="${dirColor} hover:underline font-semibold flex items-center gap-1">
+                  <i class="fa-solid fa-diamond-turn-right"></i>${dirLabel}
                 </a>
               </div>
             `;
@@ -732,39 +1094,232 @@
       container.innerHTML = html;
     }
 
-    function initMap() {
-      map = L.map('map').setView([34.6937, 135.5023], 12);
+    // ==========================================
+    // 5. 듀얼 지도 엔진 렌더링 (국내: 네이버 / 해외: 구글 / 폴백: OSM)
+    // ==========================================
+    function initLeafletMap() {
+      leafletMap = L.map('leafletMap').setView([34.6937, 135.5023], 12);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '&copy; OpenStreetMap contributors'
-}).addTo(map);
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(leafletMap);
     }
 
     function updateMap(trip) {
-      if (!map) return;
-      mapLayers.forEach(l => map.removeLayer(l));
-      mapLayers = [];
-      const items = (trip.days[currentDay] || []).sort((a, b) => a.time.localeCompare(b.time)).filter(i => i.lat && i.lng);
-      if (items.length === 0) {
-        document.getElementById('mapDistanceSummary').textContent = '좌표 데이터 없음';
+      const dom = isDomesticTrip(trip);
+      const items = (trip.days[currentDay] || [])
+        .sort((a, b) => a.time.localeCompare(b.time))
+        .filter(i => i.lat && i.lng);
+
+      const naverEl = document.getElementById('naverMap');
+      const googleEl = document.getElementById('googleMap');
+      const leafletEl = document.getElementById('leafletMap');
+      const badgeEl = document.getElementById('mapEngineBadge');
+
+      let totalDist = 0;
+      for (let i = 1; i < items.length; i++) {
+        totalDist += calcDistance(Number(items[i-1].lat), Number(items[i-1].lng), Number(items[i].lat), Number(items[i].lng));
+      }
+      document.getElementById('mapDistanceSummary').textContent = items.length > 0 ? `총 직선거리: ${totalDist.toFixed(1)} km` : '좌표 데이터 없음';
+
+      // Case A: 국내 여행 -> 네이버 지도 우선
+      if (dom && naverMapsReady && window.naver && window.naver.maps) {
+        naverEl.classList.remove('hidden');
+        googleEl.classList.add('hidden');
+        leafletEl.classList.add('hidden');
+        badgeEl.textContent = 'Naver Maps (국내)';
+        badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700';
+        renderNaverMap(items);
         return;
       }
+
+      // Case B: 해외 여행 -> 구글 지도 우선
+      if (!dom && googleMapsReady && window.google && window.google.maps) {
+        googleEl.classList.remove('hidden');
+        naverEl.classList.add('hidden');
+        leafletEl.classList.add('hidden');
+        badgeEl.textContent = 'Google Maps (해외)';
+        badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700';
+        renderGoogleMap(items);
+        return;
+      }
+
+      // Case C: API 도메인 미등록 또는 로딩 전 -> OpenStreetMap 폴백
+      leafletEl.classList.remove('hidden');
+      naverEl.classList.add('hidden');
+      googleEl.classList.add('hidden');
+      badgeEl.textContent = dom ? 'OpenStreetMap (네이버 대기)' : 'OpenStreetMap (구글 대기)';
+      badgeEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600';
+      renderLeafletFallback(items, dom);
+    }
+
+    function renderGoogleMap(items) {
+      const container = document.getElementById('googleMap');
+      const defaultCenter = items.length > 0 ? { lat: Number(items[0].lat), lng: Number(items[0].lng) } : { lat: 34.6937, lng: 135.5023 };
+
+      if (!googleMap) {
+        googleMap = new google.maps.Map(container, {
+          center: defaultCenter,
+          zoom: 13,
+          mapTypeControl: false,
+          streetViewControl: false
+        });
+      }
+
+      googleOverlays.forEach(o => o.setMap(null));
+      googleOverlays = [];
+      if (items.length === 0) return;
+
+      const bounds = new google.maps.LatLngBounds();
+      const path = [];
+
+      items.forEach((item, idx) => {
+        const pos = { lat: Number(item.lat), lng: Number(item.lng) };
+        path.push(pos);
+        bounds.extend(pos);
+
+        const marker = new google.maps.Marker({
+          position: pos,
+          map: googleMap,
+          label: { text: String(idx + 1), color: 'white', fontWeight: 'bold', fontSize: '12px' },
+          title: item.place
+        });
+
+        const info = new google.maps.InfoWindow({
+          content: `<div style="font-size:12px;padding:2px;"><strong>${idx + 1}. ${item.place}</strong><br><span style="color:#64748b">${item.time} · ${item.category}</span></div>`
+        });
+        marker.addListener('click', () => info.open(googleMap, marker));
+        googleOverlays.push(marker);
+      });
+
+      if (path.length > 1) {
+        const line = new google.maps.Polyline({
+          path,
+          geodesic: true,
+          strokeColor: '#2563eb',
+          strokeOpacity: 0.9,
+          strokeWeight: 3
+        });
+        line.setMap(googleMap);
+        googleOverlays.push(line);
+      }
+
+      if (items.length === 1) {
+        googleMap.setCenter(path[0]);
+        googleMap.setZoom(15);
+      } else {
+        googleMap.fitBounds(bounds, 50);
+      }
+    }
+
+    function renderNaverMap(items) {
+      const container = document.getElementById('naverMap');
+      const defaultCenter = items.length > 0
+        ? new naver.maps.LatLng(Number(items[0].lat), Number(items[0].lng))
+        : new naver.maps.LatLng(37.5665, 126.9780);
+
+      if (!naverMap) {
+        naverMap = new naver.maps.Map(container, {
+          center: defaultCenter,
+          zoom: 12
+        });
+      }
+
+      naverOverlays.forEach(o => o.setMap(null));
+      naverOverlays = [];
+      if (items.length === 0) return;
+
+      const bounds = new naver.maps.LatLngBounds();
+      const path = [];
+
+      items.forEach((item, idx) => {
+        const pos = new naver.maps.LatLng(Number(item.lat), Number(item.lng));
+        path.push(pos);
+        bounds.extend(pos);
+
+        const marker = new naver.maps.Marker({
+          position: pos,
+          map: naverMap,
+          icon: {
+            content: `<div class="custom-pin-naver">${idx + 1}</div>`,
+            anchor: new naver.maps.Point(14, 14)
+          }
+        });
+
+        const info = new naver.maps.InfoWindow({
+          content: `<div style="padding:8px 10px;font-size:12px;"><strong>${idx + 1}. ${item.place}</strong><br><span style="color:#64748b">${item.time} · ${item.category}</span></div>`
+        });
+        naver.maps.Event.addListener(marker, 'click', () => {
+          if (info.getMap()) info.close();
+          else info.open(naverMap, marker);
+        });
+        naverOverlays.push(marker);
+      });
+
+      if (path.length > 1) {
+        const polyline = new naver.maps.Polyline({
+          map: naverMap,
+          path,
+          strokeColor: '#03c75a',
+          strokeWeight: 3,
+          strokeStyle: 'shortdash'
+        });
+        naverOverlays.push(polyline);
+      }
+
+      if (items.length === 1) {
+        naverMap.setCenter(path[0]);
+        naverMap.setZoom(15);
+      } else {
+        naverMap.fitBounds(bounds, { top: 40, right: 40, bottom: 40, left: 40 });
+      }
+    }
+
+    function renderLeafletFallback(items, dom) {
+      if (!leafletMap) return;
+      setTimeout(() => leafletMap.invalidateSize(), 50);
+      leafletLayers.forEach(l => leafletMap.removeLayer(l));
+      leafletLayers = [];
+      if (items.length === 0) return;
+
       const latlngs = [];
-      let totalDist = 0;
       items.forEach((item, idx) => {
         const pos = [Number(item.lat), Number(item.lng)];
         latlngs.push(pos);
-        if (idx > 0) totalDist += calcDistance(latlngs[idx-1][0], latlngs[idx-1][1], pos[0], pos[1]);
-        const icon = L.divIcon({ className: '', html: `<div class="custom-pin">${idx + 1}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
-        mapLayers.push(L.marker(pos, { icon }).bindPopup(`<strong>${idx + 1}. ${item.place}</strong><br><span style="font-size:11px;color:#64748b">${item.time} · ${item.category}</span>`).addTo(map));
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="${dom ? 'custom-pin-naver' : 'custom-pin'}">${idx + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        leafletLayers.push(L.marker(pos, { icon }).bindPopup(`<strong>${idx + 1}. ${item.place}</strong><br><span style="font-size:11px;color:#64748b">${item.time} · ${item.category}</span>`).addTo(leafletMap));
       });
-      if (latlngs.length > 1) mapLayers.push(L.polyline(latlngs, { color: '#2563eb', weight: 3, dashArray: '6, 8' }).addTo(map));
-      document.getElementById('mapDistanceSummary').textContent = `총 직선거리: ${totalDist.toFixed(1)} km`;
-      map.fitBounds(L.latLngBounds(latlngs), { padding: [40, 40], maxZoom: 14 });
+      if (latlngs.length > 1) {
+        leafletLayers.push(L.polyline(latlngs, { color: dom ? '#03c75a' : '#2563eb', weight: 3, dashArray: '6, 8' }).addTo(leafletMap));
+      }
+      leafletMap.fitBounds(L.latLngBounds(latlngs), { padding: [40, 40], maxZoom: 14 });
     }
 
-    function focusMapPin(lat, lng) { if (lat && lng && map) map.setView([Number(lat), Number(lng)], 15); }
+    function focusMapPin(lat, lng) {
+      if (!lat || !lng) return;
+      const nLat = Number(lat), nLng = Number(lng);
+      const trip = getCurrentTrip();
+      const dom = isDomesticTrip(trip);
 
+      if (dom && naverMap && !document.getElementById('naverMap').classList.contains('hidden')) {
+        naverMap.setCenter(new naver.maps.LatLng(nLat, nLng));
+        naverMap.setZoom(16);
+      } else if (!dom && googleMap && !document.getElementById('googleMap').classList.contains('hidden')) {
+        googleMap.setCenter({ lat: nLat, lng: nLng });
+        googleMap.setZoom(16);
+      } else if (leafletMap) {
+        leafletMap.setView([nLat, nLng], 15);
+      }
+    }
+
+    // ==========================================
+    // 6. 장소 보관함, 가계부, 체크리스트 & CRUD
+    // ==========================================
     function renderWishlist(trip) {
       const list = trip.wishlist || [];
       document.getElementById('wishlistBadge').textContent = list.length;
@@ -836,13 +1391,19 @@
     }
 
     function openNewTripModal() { document.getElementById('newTripModal').classList.remove('hidden'); }
-    function openWishlistModal() { document.getElementById('wishlistModal').classList.remove('hidden'); }
+    function openWishlistModal() {
+      document.getElementById('wishSearchInput').value = '';
+      document.getElementById('wishSearchResults').classList.add('hidden');
+      document.getElementById('wishlistModal').classList.remove('hidden');
+    }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     async function createNewTrip(e) {
       e.preventDefault();
+      const regionVal = document.querySelector('input[name="ntRegion"]:checked').value;
       const newTrip = {
         id: 'trip-' + Date.now(),
+        region: regionVal,
         title: document.getElementById('ntTitle').value,
         destination: document.getElementById('ntDest').value,
         startDate: document.getElementById('ntStart').value,
@@ -861,7 +1422,13 @@
 
     function openItemModal(editId = null) {
       const trip = getCurrentTrip();
+      const dom = isDomesticTrip(trip);
+      document.getElementById('searchEngineHint').textContent = dom ? '네이버 주소 / 장소 검색' : 'Google Places 자동완성';
+      document.getElementById('placeSearchInput').value = '';
+      document.getElementById('itemMapUrlPaste').value = '';
+      document.getElementById('itemSearchResults').classList.add('hidden');
       document.getElementById('editItemId').value = editId || '';
+
       if (editId) {
         const item = (trip.days[currentDay] || []).find(i => i.id === editId);
         if (!item) return;
