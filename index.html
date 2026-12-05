@@ -508,9 +508,6 @@
   </div>
 
   <script>
-    // ==========================================
-    // 1. API 키 및 클라우드 설정
-    // ==========================================
     const SUPABASE_URL = 'https://fbcbjdmhdiyshbnjvsdm.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiY2JqZG1oZGl5c2hibmp2c2RtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMDQ2MzYsImV4cCI6MjExMTc4MDYzNn0.HDSsOEVlz7SZb94IePbAJlFEEHtygjKHYrIuI9uuj9g';
     const GOOGLE_MAPS_API_KEY = 'AIzaSyAtGSv5YbFXWrpuPcxJNvSxjtAwDpkxth4';
@@ -518,18 +515,17 @@
 
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // ==========================================
-    // 2. 지도 SDK 동적 로더 (Google Maps & Naver Maps)
-    // ==========================================
     let googleMapsReady = false;
     let naverMapsReady = false;
     let googleAutocompleteItem = null;
     let googleAutocompleteWish = null;
+    let lastSearchDiag = [];
 
     function loadGoogleMapsSDK() {
       return new Promise((resolve) => {
         if (window.google && window.google.maps) {
           googleMapsReady = true;
+          initGoogleAutocompletes();
           return resolve(true);
         }
         window.initGoogleCallback = () => {
@@ -541,7 +537,10 @@
         script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places&language=ko&callback=initGoogleCallback`;
         script.async = true;
         script.defer = true;
-        script.onerror = () => resolve(false);
+        script.onerror = () => {
+          lastSearchDiag.push('Google Maps JS SDK 로드 실패');
+          resolve(false);
+        };
         document.head.appendChild(script);
       });
     }
@@ -553,7 +552,7 @@
           return resolve(true);
         }
         window.navermap_authFailure = () => {
-          console.warn('Naver Maps 인증 실패 - OpenStreetMap으로 자동 전환합니다.');
+          lastSearchDiag.push('Naver Maps 인증 실패');
           naverMapsReady = false;
           const trip = getCurrentTrip();
           if (trip) updateMap(trip);
@@ -566,20 +565,23 @@
             naverMapsReady = true;
             resolve(true);
           } else {
+            lastSearchDiag.push('Naver Maps 객체 미생성');
             resolve(false);
           }
         };
-        script.onerror = () => resolve(false);
+        script.onerror = () => {
+          lastSearchDiag.push('Naver Maps 스크립트 로드 실패');
+          resolve(false);
+        };
         document.head.appendChild(script);
       });
     }
 
     function initGoogleAutocompletes() {
-      if (!window.google || !window.google.maps || !window.google.maps.places) return;
+      if (!window.google || !window.google.maps || !window.google.maps.places || !window.google.maps.places.Autocomplete) return;
       const itemInput = document.getElementById('placeSearchInput');
       const wishInput = document.getElementById('wishSearchInput');
 
-      // 해외 여행일 때만 Google Places 입력창 자동완성 바인딩 (국내 여행 시 네이버 검색 우선)
       if (itemInput && !googleAutocompleteItem) {
         googleAutocompleteItem = new google.maps.places.Autocomplete(itemInput, {
           fields: ['name', 'geometry', 'formatted_address']
@@ -615,27 +617,25 @@
       }
     }
 
-    // ==========================================
-    // 3. 통합 명소/주소 검색 (NCP 네이버 지역 검색 1순위 + 다중 폴백)
-    // ==========================================
     function normalizeNaverCoord(val) {
       const num = Number(val);
       if (!num || isNaN(num)) return null;
-      // 2023년 이후 네이버 지역 검색 API는 WGS84 * 10^7 정수형 반환 (예: 1291132000 -> 129.1132)
       if (Math.abs(num) > 10000000) return num / 10000000;
       return num;
     }
 
     async function geocodeQueryToCandidates(query, preferDomestic = false) {
       let candidates = [];
+      lastSearchDiag = [];
 
-      // 1) 국내 여행 1순위: Supabase Edge Function(naver-search) -> NCP NAVER API HUB 지역 검색
       if (preferDomestic) {
         try {
           const { data, error } = await sbClient.functions.invoke('naver-search', {
             body: { query }
           });
-          if (!error && data && Array.isArray(data.items) && data.items.length > 0) {
+          if (error) {
+            lastSearchDiag.push(`Naver Function 오류: ${error.message || JSON.stringify(error)}`);
+          } else if (data && Array.isArray(data.items) && data.items.length > 0) {
             for (const item of data.items) {
               const cleanTitle = (item.title || '').replace(/<[^>]*>?/gm, '').trim();
               const roadAddr = (item.roadAddress || '').trim();
@@ -645,7 +645,6 @@
               let lat = normalizeNaverCoord(item.mapy);
               let lng = normalizeNaverCoord(item.mapx);
 
-              // 만약 구형 카텍(KATECH) 좌표(예: 300000~600000)가 내려온 경우 도로명/지번 주소로 정밀 위경도 보정
               if ((!lat || !lng || lat > 90 || lng > 180) && (roadAddr || jibunAddr) && naverMapsReady && window.naver && window.naver.maps.Service) {
                 await new Promise((res) => {
                   naver.maps.Service.geocode({ query: roadAddr || jibunAddr }, (status, response) => {
@@ -668,14 +667,16 @@
                 });
               }
             }
-          } else if (error) {
-            console.warn('naver-search Edge Function 호출 오류:', error);
+          } else if (data && data.debugErrors) {
+            const firstErr = Array.isArray(data.debugErrors) ? data.debugErrors[0] : data.debugErrors;
+            lastSearchDiag.push(`Naver API 응답 실패: ${JSON.stringify(firstErr)}`);
+          } else {
+            lastSearchDiag.push('Naver Search 결과 0건');
           }
         } catch (e) {
-          console.warn('naver-search 예외:', e);
+          lastSearchDiag.push(`Naver 예외: ${e.message || e}`);
         }
 
-        // 1-2) 네이버 지역 검색 결과가 없을 때 도로명/지번 주소 Geocoder 보조 실행
         if (candidates.length === 0 && naverMapsReady && window.naver && window.naver.maps.Service) {
           await new Promise((res) => {
             naver.maps.Service.geocode({ query }, (status, response) => {
@@ -689,6 +690,8 @@
                     source: 'Naver Address'
                   });
                 });
+              } else {
+                lastSearchDiag.push(`Naver Geocoder 상태: ${status}`);
               }
               res();
             });
@@ -696,29 +699,60 @@
         }
       }
 
-      // 2) 해외 여행 (또는 국내 검색 결과가 없을 때): Google Places Text Search
-      if (candidates.length === 0 && googleMapsReady && window.google && window.google.maps.places) {
-        await new Promise((res) => {
-          const dummyDiv = document.createElement('div');
-          const service = new google.maps.places.PlacesService(dummyDiv);
-          service.textSearch({ query }, (results, status) => {
-            if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-              results.slice(0, 6).forEach(r => {
-                candidates.push({
-                  name: r.name,
-                  sub: r.formatted_address || '',
-                  lat: r.geometry.location.lat(),
-                  lng: r.geometry.location.lng(),
-                  source: 'Google Places'
-                });
+      // Google Places (New Place.searchByText 우선 시도 후 레거시 PlacesService 시도)
+      if (candidates.length === 0 && googleMapsReady && window.google && window.google.maps) {
+        if (window.google.maps.places && typeof window.google.maps.places.Place === 'function' && typeof window.google.maps.places.Place.searchByText === 'function') {
+          try {
+            const { places } = await window.google.maps.places.Place.searchByText({
+              textQuery: query,
+              fields: ['displayName', 'formattedAddress', 'location'],
+              language: 'ko',
+              maxResultCount: 6
+            });
+            if (Array.isArray(places) && places.length > 0) {
+              places.forEach((p) => {
+                if (p.location) {
+                  const lat = typeof p.location.lat === 'function' ? p.location.lat() : p.location.lat;
+                  const lng = typeof p.location.lng === 'function' ? p.location.lng() : p.location.lng;
+                  candidates.push({
+                    name: p.displayName || query,
+                    sub: p.formattedAddress || '',
+                    lat: Number(lat),
+                    lng: Number(lng),
+                    source: 'Google Places'
+                  });
+                }
               });
             }
-            res();
+          } catch (e) {
+            lastSearchDiag.push(`Google Place API 오류: ${e.message || e}`);
+          }
+        }
+
+        if (candidates.length === 0 && window.google.maps.places && window.google.maps.places.PlacesService) {
+          await new Promise((res) => {
+            const dummyDiv = document.createElement('div');
+            const service = new google.maps.places.PlacesService(dummyDiv);
+            service.textSearch({ query }, (results, status) => {
+              if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+                results.slice(0, 6).forEach(r => {
+                  candidates.push({
+                    name: r.name,
+                    sub: r.formatted_address || '',
+                    lat: r.geometry.location.lat(),
+                    lng: r.geometry.location.lng(),
+                    source: 'Google Places'
+                  });
+                });
+              } else {
+                lastSearchDiag.push(`Google PlacesService 상태: ${status}`);
+              }
+              res();
+            });
           });
-        });
+        }
       }
 
-      // 3) Google Geocoder API 보조 호출
       if (candidates.length === 0 && googleMapsReady && window.google && window.google.maps.Geocoder) {
         await new Promise((res) => {
           const geocoder = new google.maps.Geocoder();
@@ -733,13 +767,14 @@
                   source: 'Google Geocode'
                 });
               });
+            } else {
+              lastSearchDiag.push(`Google Geocoder 상태: ${status}`);
             }
             res();
           });
         });
       }
 
-      // 4) 최종 폴백: 무료 OpenStreetMap Nominatim
       if (candidates.length === 0) {
         try {
           const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(query)}`);
@@ -753,7 +788,9 @@
               source: 'OSM'
             });
           });
-        } catch (e) { console.error(e); }
+        } catch (e) {
+          lastSearchDiag.push(`OSM 오류: ${e.message || e}`);
+        }
       }
 
       return candidates;
@@ -775,14 +812,24 @@
       const candidates = await geocodeQueryToCandidates(query, isDomestic);
 
       if (candidates.length === 0) {
-        resultBox.innerHTML = `<div class="p-2.5 text-slate-400 text-center">검색 결과가 없습니다. 아래 입력창에 네이버/구글 지도 URL이나 상세 주소를 넣어보세요.</div>`;
+        const diagHtml = lastSearchDiag.length > 0
+          ? `<div class="mt-1 text-[10px] text-rose-500 break-all">${lastSearchDiag.join(' | ')}</div>`
+          : '';
+        resultBox.innerHTML = `<div class="p-2.5 text-slate-400 text-center">검색 결과가 없습니다. 아래 입력창에 네이버/구글 지도 URL이나 상세 주소를 넣어보세요.${diagHtml}</div>`;
         return;
       }
 
-      resultBox.innerHTML = candidates.map((c, idx) => {
+      const usedOsmOnly = candidates.every(c => c.source === 'OSM');
+      const diagBanner = usedOsmOnly && lastSearchDiag.length > 0
+        ? `<div class="px-3 py-1.5 bg-amber-50 text-amber-800 text-[10px] border-b border-amber-100 break-all">진단: ${lastSearchDiag.join(' | ')}</div>`
+        : '';
+
+      resultBox.innerHTML = diagBanner + candidates.map((c, idx) => {
         const badgeStyle = c.source.startsWith('Naver')
           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-          : 'bg-slate-100 text-slate-500';
+          : c.source.startsWith('Google')
+            ? 'bg-blue-50 text-blue-700 border border-blue-200'
+            : 'bg-slate-100 text-slate-500';
         return `
           <button type="button" onclick="applySearchCandidate('${target}', ${idx})" class="w-full text-left px-3 py-2.5 hover:bg-blue-50 transition flex flex-col gap-0.5">
             <div class="flex items-center justify-between gap-1.5">
@@ -814,7 +861,6 @@
       }
     }
 
-    // 네이버 지도 Web Mercator (EPSG:3857) 좌표 -> 일반 위도/경도(WGS84) 변환
     function mercatorToLatLng(x, y) {
       const R = 6378137.0;
       const lng = (x / R) * (180 / Math.PI);
@@ -834,7 +880,6 @@
       const lngId = target === 'item' ? 'itemLng' : 'wishLng';
       const nameId = target === 'item' ? 'itemPlace' : 'wishName';
 
-      // 1) 네이버 지도 PC URL의 c=14140000.12,4510000.34 (Web Mercator 좌표) 추출 및 변환
       const naverMercatorMatch = text.match(/(?:[?&/]|%3F|%26)c=(-?\d+(?:\.\d+)?)(?:,|%2C)(-?\d+(?:\.\d+)?)/i);
       if (naverMercatorMatch) {
         const mx = parseFloat(naverMercatorMatch[1]);
@@ -860,7 +905,6 @@
         }
       }
 
-      // 2) 구글맵(!3d/!4d, @lat,lng), 네이버 길찾기/모바일(lat/lng), 일반 좌표 추출
       const bangMatch = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
       const atMatch = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
       const qCoordMatch = text.match(/[?&](?:q|ll|center)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
@@ -895,7 +939,6 @@
         return;
       }
 
-      // 3) 단축 URL(maps.app.goo.gl / naver.me) 안내
       if (/maps\.app\.goo\.gl|goo\.gl\/maps|naver\.me/i.test(text)) {
         if (statusEl && target === 'item') {
           statusEl.className = 'text-[11px] font-medium text-amber-600 px-1';
@@ -905,7 +948,6 @@
         return;
       }
 
-      // 4) 네이버 지도 URL에 좌표 없이 place/ID만 있는 경우 안내
       if (/map\.naver\.com/i.test(text)) {
         if (statusEl && target === 'item') {
           statusEl.className = 'text-[11px] font-medium text-amber-600 px-1';
@@ -915,7 +957,6 @@
         return;
       }
 
-      // 5) 일반 주소 텍스트 지오코딩 변환
       if (forceAddressSearch || (!text.startsWith('http') && text.length >= 4)) {
         if (statusEl && target === 'item') {
           statusEl.className = 'text-[11px] font-medium text-blue-600 px-1';
@@ -941,9 +982,6 @@
       }
     }
 
-    // ==========================================
-    // 4. 기본 데이터 및 상태 관리
-    // ==========================================
     const SAMPLE_TRIPS = [
       {
         id: 'osaka-2026',
@@ -1149,14 +1187,10 @@
 
     function getCurrentTrip() { return trips.find(t => t.id === currentTripId); }
 
-    // ==========================================
-    // 5. 여행 개별 삭제 & 전체 삭제 기능
-    // ==========================================
     async function deleteTrip(tripId) {
       const target = trips.find(t => t.id === tripId);
       if (!target) return;
-      if (!confirm(`'${target.title}' 여행 전체(일정·보관함·체크리스트 포함)를 삭제할까요?
-삭제된 데이터는 복구할 수 없습니다.`)) return;
+      if (!confirm(`'${target.title}' 여행 전체(일정·보관함·체크리스트 포함)를 삭제할까요?\n삭제된 데이터는 복구할 수 없습니다.`)) return;
 
       trips = trips.filter(t => t.id !== tripId);
       localStorage.setItem('my_triple_trips', JSON.stringify(trips));
@@ -1183,8 +1217,7 @@
         alert('삭제할 여행이 없습니다.');
         return;
       }
-      if (!confirm(`목록에 있는 여행 ${trips.length}개를 모두 삭제할까요?
-이 작업은 되돌릴 수 없습니다.`)) return;
+      if (!confirm(`목록에 있는 여행 ${trips.length}개를 모두 삭제할까요?\n이 작업은 되돌릴 수 없습니다.`)) return;
 
       const idsToDelete = trips.map(t => t.id);
       trips = [];
@@ -1371,9 +1404,6 @@
       return map[cat] || 'bg-slate-100 text-slate-700';
     }
 
-    // ==========================================
-    // 6. 타임라인 렌더링 + 드래그 앤 드롭 순서 변경
-    // ==========================================
     async function sortTimelineByTime() {
       const trip = getCurrentTrip();
       if (!trip || !trip.days[currentDay]) return;
@@ -1490,9 +1520,6 @@
       }
     }
 
-    // ==========================================
-    // 7. 듀얼 지도 엔진 렌더링
-    // ==========================================
     function initLeafletMap() {
       leafletMap = L.map('leafletMap').setView([34.6937, 135.5023], 12);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1708,9 +1735,6 @@
       }
     }
 
-    // ==========================================
-    // 8. 장소 보관함, 가계부, 체크리스트 & CRUD
-    // ==========================================
     function renderWishlist(trip) {
       const list = trip.wishlist || [];
       document.getElementById('wishlistBadge').textContent = list.length;
