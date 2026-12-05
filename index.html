@@ -371,6 +371,7 @@
 
       <form onsubmit="saveScheduleItem(event)" class="space-y-3">
         <input type="hidden" id="editItemId" />
+        <input type="hidden" id="itemPlaceId" />
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -457,6 +458,7 @@
 
       <form onsubmit="saveWishlistItem(event)" class="space-y-3">
         <input type="hidden" id="editWishId" />
+        <input type="hidden" id="wishPlaceId" />
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">장소명</label>
           <input type="text" id="wishName" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
@@ -617,6 +619,7 @@
             document.getElementById('itemPlace').value = place.name || itemInput.value;
             document.getElementById('itemLat').value = place.geometry.location.lat().toFixed(6);
             document.getElementById('itemLng').value = place.geometry.location.lng().toFixed(6);
+            document.getElementById('itemPlaceId').value = place.place_id || '';
             document.getElementById('itemSearchResults').classList.add('hidden');
           }
         });
@@ -634,6 +637,7 @@
             document.getElementById('wishName').value = place.name || wishInput.value;
             document.getElementById('wishLat').value = place.geometry.location.lat().toFixed(6);
             document.getElementById('wishLng').value = place.geometry.location.lng().toFixed(6);
+            document.getElementById('wishPlaceId').value = place.place_id || '';
             document.getElementById('wishSearchResults').classList.add('hidden');
           }
         });
@@ -685,6 +689,32 @@
         });
       }
       return links;
+    }
+
+    function buildSavedPlaceReviewLinks(placeName, placeId, dom) {
+      const cleanName = (placeName || '').trim();
+      if (!cleanName) return [];
+      if (dom) {
+        return [
+          {
+            label: '네이버 리뷰',
+            url: `https://m.search.naver.com/search.naver?query=${encodeURIComponent(cleanName + ' 리뷰')}`,
+            cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+          },
+          {
+            label: '네이버 지도',
+            url: `https://map.naver.com/p/search/${encodeURIComponent(cleanName)}`,
+            cls: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100'
+          }
+        ];
+      }
+      return [
+        {
+          label: '구글 리뷰',
+          url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanName)}${placeId ? `&query_place_id=${encodeURIComponent(placeId)}` : ''}`,
+          cls: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+        }
+      ];
     }
 
     async function geocodeQueryToCandidates(query, preferDomestic = false) {
@@ -874,11 +904,13 @@
         document.getElementById('itemPlace').value = c.name;
         document.getElementById('itemLat').value = c.lat.toFixed(6);
         document.getElementById('itemLng').value = c.lng.toFixed(6);
+        document.getElementById('itemPlaceId').value = c.placeId || '';
         document.getElementById('itemSearchResults').classList.add('hidden');
       } else {
         document.getElementById('wishName').value = c.name;
         document.getElementById('wishLat').value = c.lat.toFixed(6);
         document.getElementById('wishLng').value = c.lng.toFixed(6);
+        document.getElementById('wishPlaceId').value = c.placeId || '';
         document.getElementById('wishSearchResults').classList.add('hidden');
       }
     }
@@ -1523,6 +1555,13 @@
                   <h4 class="font-bold text-slate-800 text-sm sm:text-base mt-1 break-words">${item.place}</h4>
                   ${item.memo ? `<p class="text-xs text-slate-500 mt-1">${item.memo}</p>` : ''}
                   ${item.review ? `<p class="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded mt-1.5 inline-block"><i class="fa-solid fa-quote-left mr-1"></i>${item.review}</p>` : ''}
+                  <div onclick="event.stopPropagation()" class="flex items-center gap-1.5 flex-wrap mt-2">
+                    ${buildSavedPlaceReviewLinks(item.place, item.placeId, dom).map(lk => `
+                      <a href="${lk.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border transition ${lk.cls}">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>${lk.label}
+                      </a>
+                    `).join('')}
+                  </div>
                 </div>
               </div>
               <div class="flex flex-col items-end gap-2 shrink-0">
@@ -1899,6 +1938,13 @@
               </div>
               <h4 class="font-bold text-slate-800 mt-1.5">${w.name}</h4>
               <p class="text-xs text-slate-500 mt-1">${w.memo || '메모 없음'}</p>
+              <div class="flex items-center gap-1.5 flex-wrap mt-2">
+                ${buildSavedPlaceReviewLinks(w.name, w.placeId, isDomesticTrip(trip)).map(lk => `
+                  <a href="${lk.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border transition ${lk.cls}">
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>${lk.label}
+                  </a>
+                `).join('')}
+              </div>
             </div>
             <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100">
               <select id="assign-day-${w.id}" class="border border-slate-200 rounded-lg px-2 py-1.5 text-xs bg-slate-50 font-semibold">${dayOptions}</select>
@@ -1970,6 +2016,7 @@
           document.getElementById('wishCost').value = target.cost ?? 0;
           document.getElementById('wishLat').value = target.lat || '';
           document.getElementById('wishLng').value = target.lng || '';
+          document.getElementById('wishPlaceId').value = target.placeId || '';
           document.getElementById('wishMemo').value = target.memo || '';
           document.getElementById('wishlistModal').classList.remove('hidden');
           return;
@@ -1982,6 +2029,7 @@
       document.getElementById('wishCost').value = 15000;
       document.getElementById('wishLat').value = '';
       document.getElementById('wishLng').value = '';
+      document.getElementById('wishPlaceId').value = '';
       document.getElementById('wishMemo').value = '';
       document.getElementById('wishlistModal').classList.remove('hidden');
     }
@@ -2033,6 +2081,7 @@
         document.getElementById('itemPlace').value = item.place;
         document.getElementById('itemLat').value = item.lat || '';
         document.getElementById('itemLng').value = item.lng || '';
+        document.getElementById('itemPlaceId').value = item.placeId || '';
         document.getElementById('itemCost').value = item.cost || 0;
         document.getElementById('itemMemo').value = item.memo || '';
         document.getElementById('itemRating').value = item.rating || 0;
@@ -2043,6 +2092,7 @@
         document.getElementById('itemPlace').value = '';
         document.getElementById('itemLat').value = '';
         document.getElementById('itemLng').value = '';
+        document.getElementById('itemPlaceId').value = '';
         document.getElementById('itemCost').value = 0;
         document.getElementById('itemMemo').value = '';
         document.getElementById('itemRating').value = 0;
@@ -2063,6 +2113,7 @@
         place: document.getElementById('itemPlace').value,
         lat: parseFloat(document.getElementById('itemLat').value) || null,
         lng: parseFloat(document.getElementById('itemLng').value) || null,
+        placeId: document.getElementById('itemPlaceId').value || '',
         cost: Number(document.getElementById('itemCost').value) || 0,
         memo: document.getElementById('itemMemo').value,
         rating: Number(document.getElementById('itemRating').value) || 0,
@@ -2099,6 +2150,7 @@
         cost: Number(document.getElementById('wishCost').value) || 0,
         lat: parseFloat(document.getElementById('wishLat').value) || null,
         lng: parseFloat(document.getElementById('wishLng').value) || null,
+        placeId: document.getElementById('wishPlaceId').value || '',
         memo: document.getElementById('wishMemo').value
       };
       if (editId) {
@@ -2122,7 +2174,7 @@
       if (!trip.days[targetDay]) trip.days[targetDay] = [];
       trip.days[targetDay].push({
         id: 'item-' + Date.now(), time: chosenTime, category: wish.category, place: wish.name,
-        lat: wish.lat, lng: wish.lng, cost: wish.cost, memo: wish.memo, rating: 0, review: ''
+        lat: wish.lat, lng: wish.lng, placeId: wish.placeId || '', cost: wish.cost, memo: wish.memo, rating: 0, review: ''
       });
       trip.wishlist = trip.wishlist.filter(w => w.id !== wishId);
       currentDay = targetDay;
