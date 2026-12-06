@@ -52,17 +52,18 @@
       transform: scale(1.01);
     }
     .pac-container { z-index: 9999 !important; border-radius: 12px; margin-top: 4px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); border: 1px solid #e2e8f0; }
+    .fa-solid, .fa-regular, .fa-brands { display: inline-block; line-height: 1; vertical-align: -0.125em; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
   </style>
 </head>
-<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+<body class="text-slate-800 min-h-dvh h-dvh flex flex-col overflow-hidden select-none sm:select-auto">
 
   <!-- 상단 헤더 -->
   <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shrink-0 z-20">
     <div class="flex items-center gap-3">
       <button id="toggleSidebarBtn" class="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600">
-        <i class="fa-solid fa-bars"></i>
+        <i class="fa-solid fa-bars text-base shrink-0"></i>
       </button>
       <div class="flex items-center gap-2">
         <span class="bg-blue-600 text-white w-8 h-8 rounded-xl flex items-center justify-center font-bold shadow-sm">
@@ -75,20 +76,20 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2 sm:gap-3">
-      <div id="syncBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <div id="syncBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
         <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="syncText">연결 준비 중...</span>
       </div>
 
-      <button onclick="copyInviteLink()" class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
-        <i class="fa-solid fa-user-plus"></i>
+      <button onclick="copyInviteLink()" class="flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition shrink-0 whitespace-nowrap">
+        <i class="fa-solid fa-user-plus shrink-0"></i>
         <span class="hidden sm:inline">일행 초대 링크 복사</span>
         <span class="sm:hidden">공유</span>
       </button>
 
-      <button onclick="openNewTripModal()" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition">
-        <i class="fa-solid fa-plus"></i>
+      <button onclick="openNewTripModal()" class="flex items-center justify-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold shadow-sm transition shrink-0 whitespace-nowrap">
+        <i class="fa-solid fa-plus shrink-0"></i>
         <span>새 여행</span>
       </button>
     </div>
@@ -96,7 +97,8 @@
 
   <!-- 메인 레이아웃 -->
   <div class="flex flex-1 overflow-hidden relative">
-    <aside id="sidebar" class="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 absolute lg:static inset-y-0 left-0 z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <div id="sidebarBackdrop" onclick="closeSidebarMobile()" class="hidden fixed inset-0 bg-black/40 z-20 lg:hidden"></div>
+    <aside id="sidebar" class="w-[82vw] max-w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 fixed lg:static inset-y-0 left-0 z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-xl lg:shadow-none">
       <div class="p-3 border-b border-slate-100">
         <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
           <button onclick="setTripFilter('all')" id="filter-all" class="py-1.5 rounded-md bg-white text-blue-600 shadow-sm">전체</button>
@@ -139,7 +141,7 @@
       <div id="activeTripView" class="flex-1 flex flex-col overflow-hidden">
         <div id="tripHeader" class="bg-white border-b border-slate-200 px-5 py-4 shrink-0"></div>
 
-        <div class="bg-white border-b border-slate-200 px-5 flex items-center gap-6 text-sm font-semibold shrink-0 overflow-x-auto">
+        <div class="bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center gap-4 sm:gap-6 text-xs sm:text-sm font-semibold shrink-0 overflow-x-auto no-scrollbar">
           <button onclick="switchMainTab('itinerary')" id="tab-itinerary" class="py-3 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">
             <i class="fa-solid fa-route mr-1.5"></i>일정 & 동선 지도
           </button>
@@ -175,7 +177,7 @@
             </div>
 
             <div class="xl:col-span-5 flex flex-col gap-3">
-              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[420px] xl:h-[calc(100vh-270px)] sticky top-0">
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex flex-col h-[320px] sm:h-[400px] xl:h-[calc(100dvh-270px)] xl:sticky xl:top-0">
                 <div class="flex items-center justify-between mb-2 px-1">
                   <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-map-location-dot text-blue-600 mr-1.5"></i>일자별 이동 동선</span>
@@ -1380,7 +1382,7 @@
     function selectTrip(id) {
       currentTripId = id;
       currentDay = 1;
-      document.getElementById('sidebar').classList.add('-translate-x-full');
+      closeSidebarMobile();
       renderAll();
     }
 
@@ -2244,8 +2246,18 @@
       renderAll();
     }
 
+    function closeSidebarMobile() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (bd) bd.classList.add('hidden');
+    }
+
     document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      const willOpen = sb.classList.contains('-translate-x-full');
+      sb.classList.toggle('-translate-x-full');
+      if (bd) bd.classList.toggle('hidden', !willOpen);
     });
 
     window.addEventListener('DOMContentLoaded', initApp);
