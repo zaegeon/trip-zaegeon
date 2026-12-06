@@ -376,6 +376,10 @@
       <form onsubmit="saveScheduleItem(event)" class="space-y-3">
         <input type="hidden" id="editItemId" />
         <input type="hidden" id="itemPlaceId" />
+        <div id="itemDayRow">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">배치 날짜 (Day)</label>
+          <select id="itemDay" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 font-semibold"></select>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -2061,6 +2065,17 @@
       await saveTripToCloud(newTrip);
     }
 
+    function populateItemDaySelect(trip, selectedDay) {
+      const selectEl = document.getElementById('itemDay');
+      const totalDays = getDayCount(trip);
+      let opts = '';
+      for (let d = 1; d <= totalDays; d++) {
+        opts += `<option value="${d}" ${d === Number(selectedDay) ? 'selected' : ''}>Day ${d}</option>`;
+      }
+      selectEl.innerHTML = opts;
+      selectEl.value = String(selectedDay);
+    }
+
     function openItemModal(editId = null) {
       const trip = getCurrentTrip();
       const dom = isDomesticTrip(trip);
@@ -2080,6 +2095,7 @@
         const item = (trip.days[currentDay] || []).find(i => i.id === editId);
         if (!item) return;
         document.getElementById('itemModalTitle').textContent = '일정 수정';
+        populateItemDaySelect(trip, currentDay);
         document.getElementById('itemTime').value = item.time || '';
         document.getElementById('itemCategory').value = item.category;
         document.getElementById('itemPlace').value = item.place;
@@ -2092,6 +2108,7 @@
         document.getElementById('itemReview').value = item.review || '';
       } else {
         document.getElementById('itemModalTitle').textContent = `Day ${currentDay} 일정 추가`;
+        populateItemDaySelect(trip, currentDay);
         document.getElementById('itemTime').value = '';
         document.getElementById('itemPlace').value = '';
         document.getElementById('itemLat').value = '';
@@ -2125,7 +2142,12 @@
     async function saveScheduleItem(e) {
       e.preventDefault();
       const trip = getCurrentTrip();
-      if (!trip.days[currentDay]) trip.days[currentDay] = [];
+      if (!trip.days) trip.days = {};
+      const sourceDay = currentDay;
+      const targetDay = Number(document.getElementById('itemDay').value) || sourceDay;
+      if (!trip.days[sourceDay]) trip.days[sourceDay] = [];
+      if (!trip.days[targetDay]) trip.days[targetDay] = [];
+
       const editId = document.getElementById('editItemId').value;
       const payload = {
         id: editId || 'item-' + Date.now(),
@@ -2140,12 +2162,23 @@
         rating: Number(document.getElementById('itemRating').value) || 0,
         review: document.getElementById('itemReview').value
       };
+
       if (editId) {
-        const idx = trip.days[currentDay].findIndex(i => i.id === editId);
-        if (idx >= 0) trip.days[currentDay][idx] = payload;
+        const srcIdx = trip.days[sourceDay].findIndex(i => i.id === editId);
+        if (targetDay === sourceDay) {
+          if (srcIdx >= 0) trip.days[sourceDay][srcIdx] = payload;
+        } else {
+          if (srcIdx >= 0) trip.days[sourceDay].splice(srcIdx, 1);
+          insertItemByInitialTime(trip.days[targetDay], payload);
+          currentDay = targetDay;
+        }
       } else {
-        insertItemByInitialTime(trip.days[currentDay], payload);
+        insertItemByInitialTime(trip.days[targetDay], payload);
+        if (targetDay !== sourceDay) {
+          currentDay = targetDay;
+        }
       }
+
       closeModal('itemModal');
       renderAll();
       await saveTripToCloud(trip);
