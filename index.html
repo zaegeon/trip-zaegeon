@@ -2105,6 +2105,23 @@
       document.getElementById('itemModal').classList.remove('hidden');
     }
 
+    function insertItemByInitialTime(dayList, payload) {
+      if (!payload.time) {
+        dayList.push(payload);
+        return;
+      }
+      const insertIdx = dayList.findIndex(item => item.time && item.time.localeCompare(payload.time) > 0);
+      if (insertIdx === -1) {
+        let lastTimedIdx = -1;
+        for (let i = 0; i < dayList.length; i++) {
+          if (dayList[i].time) lastTimedIdx = i;
+        }
+        dayList.splice(lastTimedIdx + 1, 0, payload);
+      } else {
+        dayList.splice(insertIdx, 0, payload);
+      }
+    }
+
     async function saveScheduleItem(e) {
       e.preventDefault();
       const trip = getCurrentTrip();
@@ -2127,7 +2144,7 @@
         const idx = trip.days[currentDay].findIndex(i => i.id === editId);
         if (idx >= 0) trip.days[currentDay][idx] = payload;
       } else {
-        trip.days[currentDay].push(payload);
+        insertItemByInitialTime(trip.days[currentDay], payload);
       }
       closeModal('itemModal');
       renderAll();
@@ -2176,10 +2193,11 @@
       const timeEl = document.getElementById(`assign-time-${wishId}`);
       const chosenTime = timeEl ? timeEl.value.trim() : '';
       if (!trip.days[targetDay]) trip.days[targetDay] = [];
-      trip.days[targetDay].push({
+      const newItem = {
         id: 'item-' + Date.now(), time: chosenTime, category: wish.category, place: wish.name,
         lat: wish.lat, lng: wish.lng, placeId: wish.placeId || '', cost: wish.cost, memo: wish.memo, rating: 0, review: ''
-      });
+      };
+      insertItemByInitialTime(trip.days[targetDay], newItem);
       trip.wishlist = trip.wishlist.filter(w => w.id !== wishId);
       currentDay = targetDay;
       switchMainTab('itinerary');
