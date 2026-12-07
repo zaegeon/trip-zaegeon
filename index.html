@@ -402,6 +402,19 @@
           </div>
         </div>
         <div class="min-w-0">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">이동 수단 <span class="text-[10px] font-normal text-slate-400">(선택 · 다음 장소 이동 시 표시)</span></label>
+          <select id="itemTransport" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm bg-white">
+            <option value="">선택 안 함</option>
+            <option value="도보">🚶 도보</option>
+            <option value="지하철">🚇 지하철 / 전철</option>
+            <option value="버스">🚌 버스</option>
+            <option value="택시">🚕 택시</option>
+            <option value="렌터카">🚗 렌터카 / 자차</option>
+            <option value="기차">🚄 기차 / 고속열차</option>
+            <option value="항공">✈️ 항공 / 배</option>
+          </select>
+        </div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-600 mb-1">장소명 <span class="text-rose-500">*</span></label>
           <input type="text" id="itemPlace" required placeholder="예: HOTEL 여기어때 묵호점" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm" />
         </div>
@@ -1603,6 +1616,29 @@
       await saveTripToCloud(trip);
     }
 
+    function getTransportBadgeMeta(t) {
+      const map = {
+        '도보': { icon: '🚶', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        '지하철': { icon: '🚇', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        '버스': { icon: '🚌', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+        '택시': { icon: '🚕', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+        '렌터카': { icon: '🚗', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+        '기차': { icon: '🚄', cls: 'bg-purple-50 text-purple-700 border-purple-200' },
+        '항공': { icon: '✈️', cls: 'bg-cyan-50 text-cyan-700 border-cyan-200' }
+      };
+      return map[t] || null;
+    }
+
+    async function updateItemTransport(itemId, value) {
+      const trip = getCurrentTrip();
+      if (!trip || !trip.days[currentDay]) return;
+      const target = trip.days[currentDay].find(i => i.id === itemId);
+      if (!target) return;
+      target.transport = value || '';
+      renderTimeline(trip);
+      await saveTripToCloud(trip);
+    }
+
     function renderTimeline(trip) {
       const items = trip.days[currentDay] || [];
       const container = document.getElementById('timelineContainer');
@@ -1629,23 +1665,62 @@
         let connectorHtml = '';
         if (idx < items.length - 1) {
           const next = items[idx + 1];
-          if (item.lat && item.lng && next.lat && next.lng) {
-            const dist = calcDistance(item.lat, item.lng, next.lat, next.lng).toFixed(1);
-            const dirUrl = dom
-              ? `https://map.naver.com/p/directions/${item.lng},${item.lat},${encodeURIComponent(item.place)}/${next.lng},${next.lat},${encodeURIComponent(next.place)}/-/transit`
-              : `https://www.google.com/maps/dir/?api=1&origin=${item.lat},${item.lng}&destination=${next.lat},${next.lng}&travelmode=transit`;
-            const dirLabel = '길찾기';
-            const dirColor = dom ? 'text-emerald-600' : 'text-blue-600';
+          const hasCoords = !!(item.lat && item.lng && next.lat && next.lng);
+          const distHtml = hasCoords
+            ? `<span>직선 <strong>${calcDistance(item.lat, item.lng, next.lat, next.lng).toFixed(1)} km</strong></span>`
+            : `<span class="text-slate-400">다음 일정 이동</span>`;
 
-            connectorHtml = `
-              <div onclick="event.stopPropagation()" class="mt-3 pt-2.5 border-t border-dashed border-slate-200 flex items-center justify-between text-xs text-slate-500">
-                <span><i class="fa-solid fa-arrow-down text-slate-400 mr-1.5"></i>다음 장소까지 직선 <strong>${dist} km</strong></span>
-                <a href="${dirUrl}" target="_blank" class="${dirColor} hover:underline font-semibold flex items-center gap-1">
-                  <i class="fa-solid fa-diamond-turn-right"></i>${dirLabel}
-                </a>
-              </div>
+          const tMeta = getTransportBadgeMeta(item.transport);
+          const tSelectCls = tMeta
+            ? `${tMeta.cls} font-semibold`
+            : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300';
+
+          const transportControl = `
+            <select aria-label="이동 수단 선택" onchange="updateItemTransport('${item.id}', this.value)" class="text-[11px] px-2 py-0.5 rounded-md border transition cursor-pointer focus:outline-none ${tSelectCls}">
+              <option value="" ${!item.transport ? 'selected' : ''}>+ 이동수단</option>
+              <option value="도보" ${item.transport === '도보' ? 'selected' : ''}>🚶 도보</option>
+              <option value="지하철" ${item.transport === '지하철' ? 'selected' : ''}>🚇 지하철</option>
+              <option value="버스" ${item.transport === '버스' ? 'selected' : ''}>🚌 버스</option>
+              <option value="택시" ${item.transport === '택시' ? 'selected' : ''}>🚕 택시</option>
+              <option value="렌터카" ${item.transport === '렌터카' ? 'selected' : ''}>🚗 렌터카</option>
+              <option value="기차" ${item.transport === '기차' ? 'selected' : ''}>🚄 기차</option>
+              <option value="항공" ${item.transport === '항공' ? 'selected' : ''}>✈️ 항공</option>
+            </select>
+          `;
+
+          let dirLinkHtml = '';
+          if (hasCoords) {
+            const travelMode = item.transport === '도보'
+              ? 'walking'
+              : (item.transport === '택시' || item.transport === '렌터카')
+                ? 'driving'
+                : 'transit';
+            const naverMode = item.transport === '도보'
+              ? 'walk'
+              : (item.transport === '택시' || item.transport === '렌터카')
+                ? 'car'
+                : 'transit';
+            const dirUrl = dom
+              ? `https://map.naver.com/p/directions/${item.lng},${item.lat},${encodeURIComponent(item.place)}/${next.lng},${next.lat},${encodeURIComponent(next.place)}/-/${naverMode}`
+              : `https://www.google.com/maps/dir/?api=1&origin=${item.lat},${item.lng}&destination=${next.lat},${next.lng}&travelmode=${travelMode}`;
+            const dirColor = dom ? 'text-emerald-600' : 'text-blue-600';
+            dirLinkHtml = `
+              <a href="${dirUrl}" target="_blank" class="${dirColor} hover:underline font-semibold flex items-center gap-1 shrink-0">
+                <i class="fa-solid fa-diamond-turn-right"></i>길찾기
+              </a>
             `;
           }
+
+          connectorHtml = `
+            <div onclick="event.stopPropagation()" class="mt-3 pt-2.5 border-t border-dashed border-slate-200 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-500">
+              <div class="flex items-center gap-2 flex-wrap">
+                <i class="fa-solid fa-arrow-down text-slate-400"></i>
+                ${transportControl}
+                ${distHtml}
+              </div>
+              ${dirLinkHtml}
+            </div>
+          `;
         }
 
         const photoCount = Array.isArray(item.photos) ? item.photos.length : 0;
@@ -2341,6 +2416,7 @@
         populateItemDaySelect(trip, currentDay);
         document.getElementById('itemTime').value = item.time || '';
         document.getElementById('itemCategory').value = item.category;
+        document.getElementById('itemTransport').value = item.transport || '';
         document.getElementById('itemPlace').value = item.place;
         document.getElementById('itemLat').value = item.lat || '';
         document.getElementById('itemLng').value = item.lng || '';
@@ -2355,6 +2431,7 @@
         document.getElementById('itemModalTitle').textContent = `Day ${currentDay} 일정 추가`;
         populateItemDaySelect(trip, currentDay);
         document.getElementById('itemTime').value = '';
+        document.getElementById('itemTransport').value = '';
         document.getElementById('itemPlace').value = '';
         document.getElementById('itemLat').value = '';
         document.getElementById('itemLng').value = '';
@@ -2400,6 +2477,7 @@
         id: editId || 'item-' + Date.now(),
         time: document.getElementById('itemTime').value.trim(),
         category: document.getElementById('itemCategory').value,
+        transport: document.getElementById('itemTransport').value || '',
         place: document.getElementById('itemPlace').value,
         lat: parseFloat(document.getElementById('itemLat').value) || null,
         lng: parseFloat(document.getElementById('itemLng').value) || null,
