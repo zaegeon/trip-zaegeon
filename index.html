@@ -219,6 +219,7 @@
               <button onclick="setWishlistFilter('관광')" id="wfilter-관광" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">📸 관광/명소</button>
               <button onclick="setWishlistFilter('숙소')" id="wfilter-숙소" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">🏨 숙소</button>
               <button onclick="setWishlistFilter('쇼핑')" id="wfilter-쇼핑" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">🛍️ 쇼핑</button>
+              <button onclick="setWishlistFilter('기타')" id="wfilter-기타" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">📌 기타</button>
             </div>
 
             <!-- 보관함 좌표 지도 미리보기 패널 -->
@@ -396,6 +397,7 @@
               <option value="이동">🚆 교통/이동</option>
               <option value="숙소">🏨 숙소</option>
               <option value="쇼핑">🛍️ 쇼핑</option>
+              <option value="기타">📌 기타</option>
             </select>
           </div>
         </div>
@@ -420,6 +422,18 @@
         <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-600 mb-1">메모 / 예약번호</label>
           <textarea id="itemMemo" rows="2" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm"></textarea>
+        </div>
+        <div class="min-w-0 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-600"><i class="fa-solid fa-camera text-blue-600 mr-1"></i>사진 첨부 (선택)</label>
+            <button type="button" id="clearItemPhotosBtn" onclick="clearItemPhotos()" class="hidden text-[10px] text-rose-500 hover:underline">전체 삭제</button>
+          </div>
+          <label class="flex items-center justify-center gap-1.5 border border-dashed border-slate-300 hover:border-blue-400 bg-slate-50 hover:bg-blue-50/40 rounded-lg px-3 py-2 text-xs text-slate-600 font-medium cursor-pointer transition">
+            <i class="fa-solid fa-image text-blue-500"></i>
+            <span>사진 선택 (여러 장 가능)</span>
+            <input type="file" id="itemPhotoInput" accept="image/*" multiple onchange="handleItemPhotoUpload(event)" class="hidden" />
+          </label>
+          <div id="itemPhotoPreviewList" class="grid grid-cols-3 gap-2"></div>
         </div>
         <div class="border-t border-slate-100 pt-2.5 space-y-1.5">
           <label class="block text-xs font-semibold text-amber-600">★ 다녀온 후기 & 별점 (선택)</label>
@@ -479,6 +493,7 @@
               <option value="관광">📸 관광/명소</option>
               <option value="쇼핑">🛍️ 쇼핑</option>
               <option value="숙소">🏨 숙소</option>
+              <option value="기타">📌 기타</option>
             </select>
           </div>
           <div class="min-w-0">
@@ -539,6 +554,35 @@
           <button type="submit" class="px-4 py-2 text-sm bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">저장하기</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 일정 상세 보기 모달 (사진 및 메모 확인) -->
+  <div id="itemDetailModal" onclick="if(event.target===this) closeModal('itemDetailModal')" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-[380px] sm:max-w-lg w-full p-4 sm:p-6 space-y-3.5 shadow-2xl max-h-[85dvh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 pb-2 border-b border-slate-100">
+        <div class="min-w-0">
+          <div id="detailBadges" class="flex items-center gap-1.5 flex-wrap mb-1"></div>
+          <h3 id="detailTitle" class="font-bold text-base sm:text-lg text-slate-900 break-words"></h3>
+        </div>
+        <button onclick="closeModal('itemDetailModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="detailPhotosSection" class="hidden space-y-2">
+        <p class="text-xs font-bold text-slate-700"><i class="fa-solid fa-images text-blue-600 mr-1"></i>첨부된 사진</p>
+        <div id="detailPhotosGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+      <div class="space-y-1.5">
+        <p class="text-xs font-bold text-slate-700"><i class="fa-solid fa-note-sticky text-amber-500 mr-1"></i>메모 / 예약번호</p>
+        <div id="detailMemo" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed"></div>
+      </div>
+      <div id="detailReviewSection" class="hidden space-y-1.5">
+        <p class="text-xs font-bold text-amber-600"><i class="fa-solid fa-star mr-1"></i>후기</p>
+        <div id="detailReview" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm text-amber-900"></div>
+      </div>
+      <div class="pt-1 flex items-center justify-between gap-2">
+        <button type="button" id="detailEditBtn" class="px-3.5 py-2 text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg transition"><i class="fa-solid fa-pen mr-1"></i>수정하기</button>
+        <button type="button" onclick="closeModal('itemDetailModal')" class="px-4 py-2 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition">닫기</button>
+      </div>
     </div>
   </div>
 
@@ -688,29 +732,29 @@
 
       if (c.source && c.source.startsWith('Naver')) {
         links.push({
-          label: '네이버 리뷰',
+          label: '리뷰',
           url: `https://m.search.naver.com/search.naver?query=${encodeURIComponent(searchText + ' 리뷰')}`,
           cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
         });
         links.push({
-          label: '네이버 지도',
+          label: '지도',
           url: `https://map.naver.com/p/search/${encodeURIComponent(searchText)}`,
           cls: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100'
         });
       } else if (c.source && c.source.startsWith('Google')) {
         links.push({
-          label: '구글 리뷰',
+          label: '리뷰',
           url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchText)}${c.placeId ? `&query_place_id=${encodeURIComponent(c.placeId)}` : ''}`,
           cls: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
         });
       } else {
         links.push({
-          label: '구글 리뷰 검색',
+          label: '리뷰',
           url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(searchText)}`,
           cls: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
         });
         links.push({
-          label: '네이버 리뷰',
+          label: '리뷰',
           url: `https://m.search.naver.com/search.naver?query=${encodeURIComponent(searchText + ' 리뷰')}`,
           cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
         });
@@ -724,12 +768,12 @@
       if (dom) {
         return [
           {
-            label: '네이버 리뷰',
+            label: '리뷰',
             url: `https://m.search.naver.com/search.naver?query=${encodeURIComponent(cleanName + ' 리뷰')}`,
             cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
           },
           {
-            label: '네이버 지도',
+            label: '지도',
             url: `https://map.naver.com/p/search/${encodeURIComponent(cleanName)}`,
             cls: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100'
           }
@@ -737,7 +781,7 @@
       }
       return [
         {
-          label: '구글 리뷰',
+          label: '리뷰',
           url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanName)}${placeId ? `&query_place_id=${encodeURIComponent(placeId)}` : ''}`,
           cls: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
         }
@@ -1538,7 +1582,7 @@
     }
 
     function getCategoryBadge(cat) {
-      const map = { '관광': 'bg-purple-100 text-purple-700', '식당': 'bg-orange-100 text-orange-700', '이동': 'bg-sky-100 text-sky-700', '숙소': 'bg-indigo-100 text-indigo-700', '쇼핑': 'bg-pink-100 text-pink-700' };
+      const map = { '관광': 'bg-purple-100 text-purple-700', '식당': 'bg-orange-100 text-orange-700', '이동': 'bg-sky-100 text-sky-700', '숙소': 'bg-indigo-100 text-indigo-700', '쇼핑': 'bg-pink-100 text-pink-700', '기타': 'bg-slate-200 text-slate-700' };
       return map[cat] || 'bg-slate-100 text-slate-700';
     }
 
@@ -1590,7 +1634,7 @@
             const dirUrl = dom
               ? `https://map.naver.com/p/directions/${item.lng},${item.lat},${encodeURIComponent(item.place)}/${next.lng},${next.lat},${encodeURIComponent(next.place)}/-/transit`
               : `https://www.google.com/maps/dir/?api=1&origin=${item.lat},${item.lng}&destination=${next.lat},${next.lng}&travelmode=transit`;
-            const dirLabel = dom ? '네이버 길찾기' : '구글맵 길찾기';
+            const dirLabel = '길찾기';
             const dirColor = dom ? 'text-emerald-600' : 'text-blue-600';
 
             connectorHtml = `
@@ -1604,8 +1648,16 @@
           }
         }
 
+        const photoCount = Array.isArray(item.photos) ? item.photos.length : 0;
+        const photoBadge = photoCount > 0
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-600"><i class="fa-solid fa-camera mr-0.5"></i>${photoCount}</span>`
+          : '';
+        const memoBadge = item.memo
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"><i class="fa-solid fa-note-sticky mr-0.5"></i>메모</span>`
+          : '';
+
         html += `
-          <div data-id="${item.id}" onclick="focusMapPin(${item.lat}, ${item.lng})" class="timeline-card bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 transition cursor-pointer group">
+          <div data-id="${item.id}" onclick="openItemDetailModal('${item.id}')" class="timeline-card bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 transition cursor-pointer group">
             <div class="flex items-start justify-between gap-2.5">
               <div class="flex items-start gap-2.5 min-w-0">
                 <div class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 px-1 py-1 mt-0.5 shrink-0" title="드래그하여 순서 이동" onclick="event.stopPropagation()">
@@ -1613,13 +1665,14 @@
                 </div>
                 <div class="w-7 h-7 rounded-full ${pinColor} text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</div>
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5 flex-wrap">
                     ${timeBadge}
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${getCategoryBadge(item.category)}">${item.category}</span>
+                    ${photoBadge}
+                    ${memoBadge}
                     ${stars}
                   </div>
                   <h4 class="font-bold text-slate-800 text-sm sm:text-base mt-1 break-words">${item.place}</h4>
-                  ${item.memo ? `<p class="text-xs text-slate-500 mt-1">${item.memo}</p>` : ''}
                   ${item.review ? `<p class="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded mt-1.5 inline-block"><i class="fa-solid fa-quote-left mr-1"></i>${item.review}</p>` : ''}
                   <div onclick="event.stopPropagation()" class="flex items-center gap-1.5 flex-wrap mt-2">
                     ${buildSavedPlaceReviewLinks(item.place, item.placeId, dom).map(lk => `
@@ -1891,7 +1944,7 @@
     // ==========================================
     function setWishlistFilter(cat) {
       currentWishlistCategory = cat;
-      ['전체', '식당', '관광', '숙소', '쇼핑'].forEach(c => {
+      ['전체', '식당', '관광', '숙소', '쇼핑', '기타'].forEach(c => {
         const btn = document.getElementById(`wfilter-${c}`);
         if (!btn) return;
         btn.className = c === cat
@@ -1992,8 +2045,8 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded ${getCategoryBadge(w.category)}">${w.category}</span>
                   ${hasCoord
-                    ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700"><i class="fa-solid fa-location-dot mr-0.5"></i>좌표 있음</span>`
-                    : `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-400">좌표 미등록</span>`
+                    ? `<span title="좌표 등록됨" class="text-xs leading-none select-none">📌</span>`
+                    : ``
                   }
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -2034,7 +2087,7 @@
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">총 지출 합계</p><p class="text-xl font-bold text-blue-600 mt-1">${totalSpent.toLocaleString()} 원</p></div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><p class="text-xs text-slate-500">잔여 예산</p><p class="text-xl font-bold ${remain >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${remain.toLocaleString()} 원</p></div>
       `;
-      const cats = ['식당', '숙소', '이동', '관광', '쇼핑'];
+      const cats = ['식당', '숙소', '이동', '관광', '쇼핑', '기타'];
       document.getElementById('categoryBreakdown').innerHTML = cats.map(c => {
         const sum = allItems.filter(i => i.category === c).reduce((s, i) => s + (Number(i.cost) || 0), 0);
         const pct = totalSpent > 0 ? Math.round((sum / totalSpent) * 100) : 0;
@@ -2134,6 +2187,138 @@
       selectEl.value = String(selectedDay);
     }
 
+    let currentItemPhotos = [];
+
+    function compressImageFile(file, maxDim = 960, quality = 0.72) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(null);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderItemPhotoPreviews() {
+      const listEl = document.getElementById('itemPhotoPreviewList');
+      const clearBtn = document.getElementById('clearItemPhotosBtn');
+      if (!listEl) return;
+      if (clearBtn) clearBtn.classList.toggle('hidden', currentItemPhotos.length === 0);
+      if (currentItemPhotos.length === 0) {
+        listEl.innerHTML = '';
+        return;
+      }
+      listEl.innerHTML = currentItemPhotos.map((src, idx) => `
+        <div class="relative aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group">
+          <img src="${src}" alt="첨부 사진 ${idx + 1}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeItemPhoto(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 text-white text-[10px] flex items-center justify-center hover:bg-rose-600 transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function handleItemPhotoUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      const remainSlots = Math.max(0, 6 - currentItemPhotos.length);
+      const targets = files.slice(0, remainSlots);
+      for (const file of targets) {
+        const dataUrl = await compressImageFile(file);
+        if (dataUrl) currentItemPhotos.push(dataUrl);
+      }
+      e.target.value = '';
+      renderItemPhotoPreviews();
+    }
+
+    function removeItemPhoto(idx) {
+      currentItemPhotos.splice(idx, 1);
+      renderItemPhotoPreviews();
+    }
+
+    function clearItemPhotos() {
+      currentItemPhotos = [];
+      renderItemPhotoPreviews();
+    }
+
+    function openItemDetailModal(itemId) {
+      const trip = getCurrentTrip();
+      if (!trip) return;
+      const item = (trip.days[currentDay] || []).find(i => i.id === itemId);
+      if (!item) return;
+
+      if (item.lat && item.lng) {
+        focusMapPin(item.lat, item.lng);
+      }
+
+      const badgesEl = document.getElementById('detailBadges');
+      const timeStr = item.time ? `<span class="text-xs font-bold text-blue-600">${item.time}</span>` : `<span class="text-[11px] font-medium text-slate-400">시간 미정</span>`;
+      const catStr = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${getCategoryBadge(item.category)}">${item.category}</span>`;
+      const costStr = Number(item.cost) > 0 ? `<span class="text-xs font-semibold text-slate-600">· ${Number(item.cost).toLocaleString()}원</span>` : '';
+      badgesEl.innerHTML = `${timeStr} ${catStr} ${costStr}`;
+
+      document.getElementById('detailTitle').textContent = item.place;
+
+      const photos = Array.isArray(item.photos) ? item.photos : [];
+      const photosSec = document.getElementById('detailPhotosSection');
+      const photosGrid = document.getElementById('detailPhotosGrid');
+      if (photos.length > 0) {
+        photosSec.classList.remove('hidden');
+        photosGrid.innerHTML = photos.map((src, idx) => `
+          <a href="${src}" target="_blank" rel="noopener noreferrer" class="block rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+            <img src="${src}" alt="일정 사진 ${idx + 1}" class="w-full max-h-60 object-cover hover:opacity-95 transition" />
+          </a>
+        `).join('');
+      } else {
+        photosSec.classList.add('hidden');
+        photosGrid.innerHTML = '';
+      }
+
+      const memoEl = document.getElementById('detailMemo');
+      memoEl.textContent = item.memo && item.memo.trim() ? item.memo : '등록된 메모가 없습니다.';
+      memoEl.className = item.memo && item.memo.trim()
+        ? 'bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed'
+        : 'bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-400';
+
+      const reviewSec = document.getElementById('detailReviewSection');
+      const reviewEl = document.getElementById('detailReview');
+      if (item.rating > 0 || (item.review && item.review.trim())) {
+        reviewSec.classList.remove('hidden');
+        const stars = item.rating > 0 ? '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating) + ' ' : '';
+        reviewEl.textContent = `${stars}${item.review || ''}`;
+      } else {
+        reviewSec.classList.add('hidden');
+      }
+
+      document.getElementById('detailEditBtn').onclick = () => {
+        closeModal('itemDetailModal');
+        openItemModal(item.id);
+      };
+
+      document.getElementById('itemDetailModal').classList.remove('hidden');
+    }
+
     function openItemModal(editId = null) {
       const trip = getCurrentTrip();
       const dom = isDomesticTrip(trip);
@@ -2162,6 +2347,8 @@
         document.getElementById('itemPlaceId').value = item.placeId || '';
         document.getElementById('itemCost').value = item.cost || 0;
         document.getElementById('itemMemo').value = item.memo || '';
+        currentItemPhotos = Array.isArray(item.photos) ? [...item.photos] : [];
+        renderItemPhotoPreviews();
         document.getElementById('itemRating').value = item.rating || 0;
         document.getElementById('itemReview').value = item.review || '';
       } else {
@@ -2174,6 +2361,8 @@
         document.getElementById('itemPlaceId').value = '';
         document.getElementById('itemCost').value = 0;
         document.getElementById('itemMemo').value = '';
+        currentItemPhotos = [];
+        renderItemPhotoPreviews();
         document.getElementById('itemRating').value = 0;
         document.getElementById('itemReview').value = '';
       }
@@ -2217,6 +2406,7 @@
         placeId: document.getElementById('itemPlaceId').value || '',
         cost: Number(document.getElementById('itemCost').value) || 0,
         memo: document.getElementById('itemMemo').value,
+        photos: [...currentItemPhotos],
         rating: Number(document.getElementById('itemRating').value) || 0,
         review: document.getElementById('itemReview').value
       };
