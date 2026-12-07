@@ -344,53 +344,53 @@
   </div>
 
   <!-- 일정 추가/수정 모달 -->
-  <div id="itemModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h3 id="itemModalTitle" class="font-bold text-lg">일정 추가</h3>
-        <button onclick="closeModal('itemModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+  <div id="itemModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-xl max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-1 border-b border-slate-100">
+        <h3 id="itemModalTitle" class="font-bold text-base sm:text-lg">일정 추가</h3>
+        <button onclick="closeModal('itemModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <!-- 스마트 장소 검색 & URL 파싱 박스 -->
-      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-        <div class="flex items-center justify-between">
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 sm:p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-magnifying-glass text-blue-600 mr-1"></i>장소 / 주소 검색</span>
-          <span id="searchEngineHint" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">네이버 지역 검색 (NCP)</span>
+          <span id="searchEngineHint" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0">네이버 지역 검색 (NCP)</span>
         </div>
-        <div class="flex gap-1.5">
-          <input type="text" id="placeSearchInput" placeholder="예: HOTEL 여기어때 묵호점, 성심당, 도톤보리..." onkeydown="if(event.key==='Enter'){event.preventDefault(); searchPlaces('item');}" class="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
-          <button type="button" onclick="searchPlaces('item')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">검색</button>
+        <div class="flex gap-1.5 min-w-0">
+          <input type="text" id="placeSearchInput" placeholder="예: HOTEL 여기어때 묵호점, 성심당..." onkeydown="if(event.key==='Enter'){event.preventDefault(); searchPlaces('item');}" class="min-w-0 flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+          <button type="button" onclick="searchPlaces('item')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 whitespace-nowrap">검색</button>
         </div>
-        <div id="itemSearchResults" class="hidden max-h-48 overflow-y-auto divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg text-xs shadow-sm"></div>
+        <div id="itemSearchResults" class="hidden max-h-40 overflow-y-auto divide-y divide-slate-100 bg-white border border-slate-200 rounded-lg text-xs shadow-sm"></div>
 
         <!-- 지도 URL / 주소 직접 변환 입력창 -->
-        <div class="pt-1 space-y-1">
-          <div class="flex gap-1.5">
-            <input type="text" id="itemMapUrlPaste" oninput="parseMapUrl(this.value, 'item')" onkeydown="if(event.key==='Enter'){event.preventDefault(); parseMapUrl(this.value, 'item', true);}" placeholder="네이버/구글 지도 URL 또는 상세 주소 붙여넣기" class="flex-1 bg-white border border-dashed border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 focus:outline-none focus:border-blue-500" />
-            <button type="button" onclick="parseMapUrl(document.getElementById('itemMapUrlPaste').value, 'item', true)" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0">좌표 변환</button>
+        <div class="pt-0.5 space-y-1">
+          <div class="flex gap-1.5 min-w-0">
+            <input type="text" id="itemMapUrlPaste" oninput="parseMapUrl(this.value, 'item')" onkeydown="if(event.key==='Enter'){event.preventDefault(); parseMapUrl(this.value, 'item', true);}" placeholder="네이버/구글 지도 URL 또는 상세 주소" class="min-w-0 flex-1 bg-white border border-dashed border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 focus:outline-none focus:border-blue-500" />
+            <button type="button" onclick="parseMapUrl(document.getElementById('itemMapUrlPaste').value, 'item', true)" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 whitespace-nowrap">좌표 변환</button>
           </div>
           <p id="urlParseStatus" class="hidden text-[11px] font-medium px-1"></p>
         </div>
       </div>
 
-      <form onsubmit="saveScheduleItem(event)" class="space-y-3">
+      <form onsubmit="saveScheduleItem(event)" class="space-y-2.5 sm:space-y-3">
         <input type="hidden" id="editItemId" />
         <input type="hidden" id="itemPlaceId" />
         <div id="itemDayRow">
           <label class="block text-xs font-semibold text-slate-600 mb-1">배치 날짜 (Day)</label>
-          <select id="itemDay" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 font-semibold"></select>
+          <select id="itemDay" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm bg-slate-50 font-semibold"></select>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+          <div class="min-w-0">
             <div class="flex items-center justify-between mb-1">
               <label class="text-xs font-semibold text-slate-600">시간 <span class="text-[10px] font-normal text-slate-400">(선택)</span></label>
               <button type="button" onclick="document.getElementById('itemTime').value=''" class="text-[10px] text-slate-400 hover:text-slate-600 underline">비우기</button>
             </div>
-            <input type="time" id="itemTime" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+            <input type="time" id="itemTime" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm" />
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block text-xs font-semibold text-slate-600 mb-1">카테고리</label>
-            <select id="itemCategory" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+            <select id="itemCategory" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm">
               <option value="관광">📸 관광/명소</option>
               <option value="식당">🍽️ 식당/카페</option>
               <option value="이동">🚆 교통/이동</option>
@@ -399,32 +399,32 @@
             </select>
           </div>
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-600 mb-1">장소명 <span class="text-rose-500">*</span></label>
-          <input type="text" id="itemPlace" required placeholder="예: HOTEL 여기어때 묵호점" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+          <input type="text" id="itemPlace" required placeholder="예: HOTEL 여기어때 묵호점" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">위도 (Latitude)</label>
-            <input type="number" step="any" id="itemLat" placeholder="37.5492" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50" />
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">위도 (Lat)</label>
+            <input type="number" step="any" id="itemLat" placeholder="37.5492" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm bg-slate-50" />
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">경도 (Longitude)</label>
-            <input type="number" step="any" id="itemLng" placeholder="129.1132" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50" />
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">경도 (Lng)</label>
+            <input type="number" step="any" id="itemLng" placeholder="129.1132" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm bg-slate-50" />
           </div>
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-600 mb-1">예상/실제 비용 (원)</label>
-          <input type="number" id="itemCost" value="0" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm" />
+          <input type="number" id="itemCost" value="0" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm" />
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-600 mb-1">메모 / 예약번호</label>
-          <textarea id="itemMemo" rows="2" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"></textarea>
+          <textarea id="itemMemo" rows="2" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm"></textarea>
         </div>
-        <div class="border-t border-slate-100 pt-3">
-          <label class="block text-xs font-semibold text-amber-600 mb-1">★ 다녀온 후기 & 별점 (선택)</label>
-          <div class="flex gap-2">
-            <select id="itemRating" class="border border-slate-200 rounded-lg px-2 py-1.5 text-sm">
+        <div class="border-t border-slate-100 pt-2.5 space-y-1.5">
+          <label class="block text-xs font-semibold text-amber-600">★ 다녀온 후기 & 별점 (선택)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="itemRating" class="border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm shrink-0">
               <option value="0">별점 없음</option>
               <option value="5">★★★★★ (5점)</option>
               <option value="4">★★★★☆ (4점)</option>
@@ -432,12 +432,12 @@
               <option value="2">★★☆☆☆ (2점)</option>
               <option value="1">★☆☆☆☆ (1점)</option>
             </select>
-            <input type="text" id="itemReview" placeholder="한 줄 후기 남기기" class="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-sm" />
+            <input type="text" id="itemReview" placeholder="한 줄 후기 남기기" class="flex-1 min-w-0 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm" />
           </div>
         </div>
         <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('itemModal')" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
-          <button type="submit" class="px-4 py-2 text-sm bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">저장</button>
+          <button type="button" onclick="closeModal('itemModal')" class="px-3.5 py-2 text-xs sm:text-sm text-slate-600 hover:bg-slate-100 rounded-lg font-medium">취소</button>
+          <button type="submit" class="px-4 py-2 text-xs sm:text-sm bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">저장</button>
         </div>
       </form>
     </div>
@@ -539,6 +539,25 @@
           <button type="submit" class="px-4 py-2 text-sm bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700">저장하기</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 중앙 확인(삭제 등) 모달 -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-100">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+          <i class="fa-solid fa-triangle-exclamation text-base"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirmModalTitle" class="font-bold text-base text-slate-900">삭제 확인</h3>
+          <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-600 mt-1 whitespace-pre-line leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="pt-1 flex justify-end gap-2">
+        <button type="button" id="confirmCancelBtn" class="px-4 py-2 text-xs sm:text-sm text-slate-600 hover:bg-slate-100 rounded-lg font-semibold transition">취소</button>
+        <button type="button" id="confirmOkBtn" class="px-4 py-2 text-xs sm:text-sm bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg shadow-sm transition">삭제</button>
+      </div>
     </div>
   </div>
 
@@ -1265,11 +1284,47 @@
     // ==========================================
     // 5. 여행 개별 삭제 & 전체 삭제 기능
     // ==========================================
+    function showCenterConfirm(message, title = '삭제 확인', okText = '삭제') {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        const titleEl = document.getElementById('confirmModalTitle');
+        const msgEl = document.getElementById('confirmModalMessage');
+        const okBtn = document.getElementById('confirmOkBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = okText;
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          modal.removeEventListener('click', onBackdrop);
+          resolve(result);
+        };
+
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        const onBackdrop = (e) => {
+          if (e.target === modal) cleanup(false);
+        };
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        modal.addEventListener('click', onBackdrop);
+        modal.classList.remove('hidden');
+      });
+    }
+
     async function deleteTrip(tripId) {
       const target = trips.find(t => t.id === tripId);
       if (!target) return;
-      if (!confirm(`'${target.title}' 여행 전체(일정·보관함·체크리스트 포함)를 삭제할까요?
-삭제된 데이터는 복구할 수 없습니다.`)) return;
+      const ok = await showCenterConfirm(
+        `'${target.title}' 여행 전체(일정·보관함·체크리스트 포함)를 삭제할까요?\n삭제된 데이터는 복구할 수 없습니다.`,
+        '여행 삭제'
+      );
+      if (!ok) return;
 
       trips = trips.filter(t => t.id !== tripId);
       localStorage.setItem('my_triple_trips', JSON.stringify(trips));
@@ -1296,8 +1351,11 @@
         alert('삭제할 여행이 없습니다.');
         return;
       }
-      if (!confirm(`목록에 있는 여행 ${trips.length}개를 모두 삭제할까요?
-이 작업은 되돌릴 수 없습니다.`)) return;
+      const ok = await showCenterConfirm(
+        `목록에 있는 여행 ${trips.length}개를 모두 삭제할까요?\n이 작업은 되돌릴 수 없습니다.`,
+        '전체 여행 삭제'
+      );
+      if (!ok) return;
 
       const idsToDelete = trips.map(t => t.id);
       trips = [];
@@ -2185,7 +2243,8 @@
     }
 
     async function deleteScheduleItem(id) {
-      if (!confirm('이 일정을 삭제할까요?')) return;
+      const ok = await showCenterConfirm('이 일정을 삭제할까요?', '일정 삭제');
+      if (!ok) return;
       const trip = getCurrentTrip();
       trip.days[currentDay] = (trip.days[currentDay] || []).filter(i => i.id !== id);
       renderAll();
