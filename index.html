@@ -403,19 +403,6 @@
           </div>
         </div>
         <div class="min-w-0">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">이동 수단 <span class="text-[10px] font-normal text-slate-400">(선택 · 다음 장소 이동 시 표시)</span></label>
-          <select id="itemTransport" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm bg-white">
-            <option value="">선택 안 함</option>
-            <option value="도보">🚶 도보</option>
-            <option value="지하철">🚇 지하철 / 전철</option>
-            <option value="버스">🚌 버스</option>
-            <option value="택시">🚕 택시</option>
-            <option value="렌터카">🚗 렌터카 / 자차</option>
-            <option value="기차">🚄 기차 / 고속열차</option>
-            <option value="항공">✈️ 항공 / 배</option>
-          </select>
-        </div>
-        <div class="min-w-0">
           <label class="block text-xs font-semibold text-slate-600 mb-1">장소명 <span class="text-rose-500">*</span></label>
           <input type="text" id="itemPlace" required placeholder="예: HOTEL 여기어때 묵호점" class="w-full min-w-0 border border-slate-200 rounded-lg px-2.5 py-2 text-xs sm:text-sm" />
         </div>
@@ -596,6 +583,38 @@
       <div class="pt-1 flex items-center justify-between gap-2">
         <button type="button" id="detailEditBtn" class="px-3.5 py-2 text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg transition"><i class="fa-solid fa-pen mr-1"></i>수정하기</button>
         <button type="button" onclick="closeModal('itemDetailModal')" class="px-4 py-2 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 일정 사이 이동 수단 모달 -->
+  <div id="transportModal" onclick="if(event.target===this) closeModal('transportModal')" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-[340px] sm:max-w-sm w-full p-4 sm:p-5 space-y-3.5 shadow-xl">
+      <div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">구간 이동 수단 설정</h3>
+          <p id="transportModalRoute" class="text-[11px] text-slate-500 mt-0.5 truncate max-w-[260px]"></p>
+        </div>
+        <button onclick="closeModal('transportModal')" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <input type="hidden" id="transportSourceItemId" />
+      <div class="grid grid-cols-2 gap-2" id="transportOptionGrid"></div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">소요 시간 <span class="text-[10px] font-normal text-slate-400">(선택)</span></label>
+          <input type="text" id="transportDurationInput" placeholder="예: 약 15분" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">교통비 (원) <span class="text-[10px] font-normal text-slate-400">(선택)</span></label>
+          <input type="number" id="transportCostInput" placeholder="0" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+      <div class="pt-1.5 flex items-center justify-between gap-2">
+        <button type="button" onclick="clearTransportSegment()" class="px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-lg font-semibold transition">이동수단 제거</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="closeModal('transportModal')" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg font-medium">취소</button>
+          <button type="button" onclick="saveTransportSegment()" class="px-4 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition">적용</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1519,7 +1538,7 @@
     function renderHeader(trip) {
       const st = getTripStatus(trip);
       const dom = isDomesticTrip(trip);
-      const totalSpent = Object.values(trip.days || {}).flat().reduce((acc, item) => acc + (Number(item.cost) || 0), 0);
+      const totalSpent = Object.values(trip.days || {}).flat().reduce((acc, item) => acc + (Number(item.cost) || 0) + (Number(item.transportCost) || 0), 0);
       const stars = trip.rating > 0 ? '★'.repeat(trip.rating) + '☆'.repeat(5 - trip.rating) : '';
       document.getElementById('tripHeader').innerHTML = `
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1617,26 +1636,92 @@
       await saveTripToCloud(trip);
     }
 
+    const TRANSPORT_OPTIONS = [
+      { value: '도보', icon: '🚶', label: '도보', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+      { value: '지하철', icon: '🚇', label: '지하철', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
+      { value: '버스', icon: '🚌', label: '버스', cls: 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100' },
+      { value: '택시', icon: '🚕', label: '택시', cls: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' },
+      { value: '렌터카', icon: '🚗', label: '렌터카/차량', cls: 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200' },
+      { value: '기차', icon: '🚄', label: '기차/열차', cls: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' },
+      { value: '항공', icon: '✈️', label: '항공/배', cls: 'bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100' }
+    ];
+
+    let selectedModalTransport = '';
+
     function getTransportBadgeMeta(t) {
-      const map = {
-        '도보': { icon: '🚶', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-        '지하철': { icon: '🚇', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-        '버스': { icon: '🚌', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
-        '택시': { icon: '🚕', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-        '렌터카': { icon: '🚗', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
-        '기차': { icon: '🚄', cls: 'bg-purple-50 text-purple-700 border-purple-200' },
-        '항공': { icon: '✈️', cls: 'bg-cyan-50 text-cyan-700 border-cyan-200' }
-      };
-      return map[t] || null;
+      return TRANSPORT_OPTIONS.find(o => o.value === t) || null;
     }
 
-    async function updateItemTransport(itemId, value) {
+    function renderTransportOptionButtons() {
+      const grid = document.getElementById('transportOptionGrid');
+      if (!grid) return;
+      grid.innerHTML = TRANSPORT_OPTIONS.map(opt => {
+        const active = selectedModalTransport === opt.value;
+        return `
+          <button type="button" onclick="selectModalTransport('${opt.value}')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition ${active ? 'border-blue-600 bg-blue-50 text-blue-700 ring-2 ring-blue-200' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">
+            <span class="text-sm">${opt.icon}</span>
+            <span>${opt.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectModalTransport(val) {
+      selectedModalTransport = (selectedModalTransport === val) ? '' : val;
+      renderTransportOptionButtons();
+    }
+
+    function openTransportModal(itemId) {
       const trip = getCurrentTrip();
       if (!trip || !trip.days[currentDay]) return;
+      const list = trip.days[currentDay];
+      const idx = list.findIndex(i => i.id === itemId);
+      if (idx < 0) return;
+      const item = list[idx];
+      const next = list[idx + 1];
+
+      document.getElementById('transportSourceItemId').value = item.id;
+      document.getElementById('transportModalRoute').textContent = next
+        ? `${item.place} → ${next.place}`
+        : item.place;
+
+      selectedModalTransport = item.transport || '';
+      document.getElementById('transportDurationInput').value = item.transportDuration || '';
+      document.getElementById('transportCostInput').value = item.transportCost || '';
+      renderTransportOptionButtons();
+      document.getElementById('transportModal').classList.remove('hidden');
+    }
+
+    async function saveTransportSegment() {
+      const trip = getCurrentTrip();
+      if (!trip || !trip.days[currentDay]) return;
+      const itemId = document.getElementById('transportSourceItemId').value;
       const target = trip.days[currentDay].find(i => i.id === itemId);
       if (!target) return;
-      target.transport = value || '';
-      renderTimeline(trip);
+
+      target.transport = selectedModalTransport || '';
+      target.transportDuration = document.getElementById('transportDurationInput').value.trim();
+      const rawCost = Number(document.getElementById('transportCostInput').value);
+      target.transportCost = rawCost > 0 ? rawCost : 0;
+
+      closeModal('transportModal');
+      renderAll();
+      await saveTripToCloud(trip);
+    }
+
+    async function clearTransportSegment() {
+      const trip = getCurrentTrip();
+      if (!trip || !trip.days[currentDay]) return;
+      const itemId = document.getElementById('transportSourceItemId').value;
+      const target = trip.days[currentDay].find(i => i.id === itemId);
+      if (!target) return;
+
+      target.transport = '';
+      target.transportDuration = '';
+      target.transportCost = 0;
+
+      closeModal('transportModal');
+      renderAll();
       await saveTripToCloud(trip);
     }
 
@@ -1663,31 +1748,35 @@
           ? `<span class="text-xs font-bold text-blue-600">${item.time}</span>`
           : `<span class="text-[11px] font-medium text-slate-400">시간 미정</span>`;
 
-        let connectorHtml = '';
+        const photoCount = Array.isArray(item.photos) ? item.photos.length : 0;
+        const photoBadge = photoCount > 0
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-600"><i class="fa-solid fa-camera mr-0.5"></i>${photoCount}</span>`
+          : '';
+        const memoBadge = item.memo
+          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"><i class="fa-solid fa-note-sticky mr-0.5"></i>메모</span>`
+          : '';
+
+        let betweenConnectorHtml = '';
         if (idx < items.length - 1) {
           const next = items[idx + 1];
           const hasCoords = !!(item.lat && item.lng && next.lat && next.lng);
-          const distHtml = hasCoords
-            ? `<span>직선 <strong>${calcDistance(item.lat, item.lng, next.lat, next.lng).toFixed(1)} km</strong></span>`
-            : `<span class="text-slate-400">다음 일정 이동</span>`;
+          const distText = hasCoords
+            ? `${calcDistance(item.lat, item.lng, next.lat, next.lng).toFixed(1)} km`
+            : '';
 
           const tMeta = getTransportBadgeMeta(item.transport);
-          const tSelectCls = tMeta
-            ? `${tMeta.cls} font-semibold`
-            : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300';
+          const durText = item.transportDuration ? ` · ${item.transportDuration}` : '';
+          const tCostText = Number(item.transportCost) > 0 ? ` · ${Number(item.transportCost).toLocaleString()}원` : '';
 
-          const transportControl = `
-            <select aria-label="이동 수단 선택" onchange="updateItemTransport('${item.id}', this.value)" class="text-[11px] px-2 py-0.5 rounded-md border transition cursor-pointer focus:outline-none ${tSelectCls}">
-              <option value="" ${!item.transport ? 'selected' : ''}>+ 이동수단</option>
-              <option value="도보" ${item.transport === '도보' ? 'selected' : ''}>🚶 도보</option>
-              <option value="지하철" ${item.transport === '지하철' ? 'selected' : ''}>🚇 지하철</option>
-              <option value="버스" ${item.transport === '버스' ? 'selected' : ''}>🚌 버스</option>
-              <option value="택시" ${item.transport === '택시' ? 'selected' : ''}>🚕 택시</option>
-              <option value="렌터카" ${item.transport === '렌터카' ? 'selected' : ''}>🚗 렌터카</option>
-              <option value="기차" ${item.transport === '기차' ? 'selected' : ''}>🚄 기차</option>
-              <option value="항공" ${item.transport === '항공' ? 'selected' : ''}>✈️ 항공</option>
-            </select>
-          `;
+          const transportBtnHtml = tMeta
+            ? `<button type="button" onclick="openTransportModal('${item.id}')" title="이동 수단 수정" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full border shadow-2xs transition ${tMeta.cls}">
+                <span>${tMeta.icon}</span>
+                <span>${tMeta.label}${durText}${tCostText}</span>
+              </button>`
+            : `<button type="button" onclick="openTransportModal('${item.id}')" title="두 일정 사이에 이동 수단 추가" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white hover:bg-slate-100 text-slate-500 border border-dashed border-slate-300 transition">
+                <i class="fa-solid fa-route text-[10px] text-slate-400"></i>
+                <span>이동수단 추가</span>
+              </button>`;
 
           let dirLinkHtml = '';
           if (hasCoords) {
@@ -1706,77 +1795,66 @@
               : `https://www.google.com/maps/dir/?api=1&origin=${item.lat},${item.lng}&destination=${next.lat},${next.lng}&travelmode=${travelMode}`;
             const dirColor = dom ? 'text-emerald-600' : 'text-blue-600';
             dirLinkHtml = `
-              <a href="${dirUrl}" target="_blank" class="${dirColor} hover:underline font-semibold flex items-center gap-1 shrink-0">
-                <i class="fa-solid fa-diamond-turn-right"></i>길찾기
+              <a href="${dirUrl}" target="_blank" class="${dirColor} hover:underline text-[11px] font-semibold inline-flex items-center gap-1">
+                <i class="fa-solid fa-diamond-turn-right"></i>길찾기${distText ? ` (${distText})` : ''}
               </a>
             `;
           }
 
-          const insertBetweenBtn = `
-            <button type="button" onclick="openItemModal(null, ${idx})" title="이 일정과 다음 일정 사이에 새 일정 추가" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition shrink-0">
-              <i class="fa-solid fa-plus text-[9px]"></i>사이 추가
-            </button>
-          `;
-
-          connectorHtml = `
-            <div onclick="event.stopPropagation()" class="mt-3 pt-2.5 border-t border-dashed border-slate-200 flex items-center justify-between gap-2 flex-wrap text-xs text-slate-500">
-              <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                <i class="fa-solid fa-arrow-down text-slate-400"></i>
-                ${transportControl}
-                ${distHtml}
+          betweenConnectorHtml = `
+            <div onclick="event.stopPropagation()" class="relative py-2 pl-7 sm:pl-9 pr-1 flex items-center justify-between gap-2 flex-wrap">
+              <div class="absolute left-[38px] sm:left-[42px] top-0 bottom-0 w-0.5 bg-slate-200 -z-0"></div>
+              <div class="relative z-10 flex items-center gap-1.5 flex-wrap">
+                ${transportBtnHtml}
+                <button type="button" onclick="openItemModal(null, ${idx})" title="이 위치에 새 일정 끼워넣기" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+                  <i class="fa-solid fa-plus text-[9px]"></i>일정 추가
+                </button>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                ${insertBetweenBtn}
+              <div class="relative z-10 flex items-center gap-2 shrink-0">
                 ${dirLinkHtml}
               </div>
             </div>
           `;
         }
 
-        const photoCount = Array.isArray(item.photos) ? item.photos.length : 0;
-        const photoBadge = photoCount > 0
-          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-600"><i class="fa-solid fa-camera mr-0.5"></i>${photoCount}</span>`
-          : '';
-        const memoBadge = item.memo
-          ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600"><i class="fa-solid fa-note-sticky mr-0.5"></i>메모</span>`
-          : '';
-
         html += `
-          <div data-id="${item.id}" onclick="openItemDetailModal('${item.id}')" class="timeline-card bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 transition cursor-pointer group">
-            <div class="flex items-start justify-between gap-2.5">
-              <div class="flex items-start gap-2.5 min-w-0">
-                <div class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 px-1 py-1 mt-0.5 shrink-0" title="드래그하여 순서 이동" onclick="event.stopPropagation()">
-                  <i class="fa-solid fa-grip-vertical"></i>
-                </div>
-                <div class="w-7 h-7 rounded-full ${pinColor} text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    ${timeBadge}
-                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${getCategoryBadge(item.category)}">${item.category}</span>
-                    ${photoBadge}
-                    ${memoBadge}
-                    ${stars}
+          <div data-id="${item.id}" class="timeline-entry">
+            <div onclick="openItemDetailModal('${item.id}')" class="timeline-card bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 transition cursor-pointer group">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <div class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-slate-500 px-1 py-1 mt-0.5 shrink-0" title="드래그하여 순서 이동" onclick="event.stopPropagation()">
+                    <i class="fa-solid fa-grip-vertical"></i>
                   </div>
-                  <h4 class="font-bold text-slate-800 text-sm sm:text-base mt-1 break-words">${item.place}</h4>
-                  ${item.review ? `<p class="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded mt-1.5 inline-block"><i class="fa-solid fa-quote-left mr-1"></i>${item.review}</p>` : ''}
-                  <div onclick="event.stopPropagation()" class="flex items-center gap-1.5 flex-wrap mt-2">
-                    ${buildSavedPlaceReviewLinks(item.place, item.placeId, dom).map(lk => `
-                      <a href="${lk.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border transition ${lk.cls}">
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>${lk.label}
-                      </a>
-                    `).join('')}
+                  <div class="w-7 h-7 rounded-full ${pinColor} text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${timeBadge}
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${getCategoryBadge(item.category)}">${item.category}</span>
+                      ${photoBadge}
+                      ${memoBadge}
+                      ${stars}
+                    </div>
+                    <h4 class="font-bold text-slate-800 text-sm sm:text-base mt-1 break-words">${item.place}</h4>
+                    ${item.review ? `<p class="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded mt-1.5 inline-block"><i class="fa-solid fa-quote-left mr-1"></i>${item.review}</p>` : ''}
+                    <div onclick="event.stopPropagation()" class="flex items-center gap-1.5 flex-wrap mt-2">
+                      ${buildSavedPlaceReviewLinks(item.place, item.placeId, dom).map(lk => `
+                        <a href="${lk.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border transition ${lk.cls}">
+                          <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>${lk.label}
+                        </a>
+                      `).join('')}
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="flex flex-col items-end gap-2 shrink-0">
-                <span class="text-xs font-bold text-slate-700">${Number(item.cost).toLocaleString()}원</span>
-                <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100">
-                  <button onclick="event.stopPropagation(); openItemModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded"><i class="fa-solid fa-pen text-xs"></i></button>
-                  <button onclick="event.stopPropagation(); deleteScheduleItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded"><i class="fa-solid fa-trash text-xs"></i></button>
+                <div class="flex flex-col items-end gap-2 shrink-0">
+                  <span class="text-xs font-bold text-slate-700">${Number(item.cost).toLocaleString()}원</span>
+                  <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                    <button onclick="event.stopPropagation(); openItemModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded"><i class="fa-solid fa-pen text-xs"></i></button>
+                    <button onclick="event.stopPropagation(); deleteScheduleItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded"><i class="fa-solid fa-trash text-xs"></i></button>
+                  </div>
                 </div>
               </div>
             </div>
-            ${connectorHtml}
+            ${betweenConnectorHtml}
           </div>
         `;
       });
@@ -1786,6 +1864,7 @@
       if (window.Sortable) {
         timelineSortable = new Sortable(container, {
           animation: 180,
+          handle: '.drag-handle',
           ghostClass: 'sortable-ghost',
           dragClass: 'sortable-drag',
           delay: 80,
@@ -2164,7 +2243,7 @@
 
     function renderBudget(trip) {
       const allItems = Object.values(trip.days || {}).flat();
-      const totalSpent = allItems.reduce((s, i) => s + (Number(i.cost) || 0), 0);
+      const totalSpent = allItems.reduce((s, i) => s + (Number(i.cost) || 0) + (Number(i.transportCost) || 0), 0);
       const budget = Number(trip.budget) || 0;
       const remain = budget - totalSpent;
       document.getElementById('budgetSummaryCards').innerHTML = `
@@ -2174,7 +2253,8 @@
       `;
       const cats = ['식당', '숙소', '이동', '관광', '쇼핑', '기타'];
       document.getElementById('categoryBreakdown').innerHTML = cats.map(c => {
-        const sum = allItems.filter(i => i.category === c).reduce((s, i) => s + (Number(i.cost) || 0), 0);
+        const sum = allItems.filter(i => i.category === c).reduce((s, i) => s + (Number(i.cost) || 0), 0)
+          + (c === '이동' ? allItems.reduce((s, i) => s + (Number(i.transportCost) || 0), 0) : 0);
         const pct = totalSpent > 0 ? Math.round((sum / totalSpent) * 100) : 0;
         return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${c}</span><span>${sum.toLocaleString()}원 (${pct}%)</span></div><div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden"><div class="bg-blue-600 h-full" style="width: ${pct}%"></div></div></div>`;
       }).join('');
@@ -2427,7 +2507,6 @@
         populateItemDaySelect(trip, currentDay);
         document.getElementById('itemTime').value = item.time || '';
         document.getElementById('itemCategory').value = item.category;
-        document.getElementById('itemTransport').value = item.transport || '';
         document.getElementById('itemPlace').value = item.place;
         document.getElementById('itemLat').value = item.lat || '';
         document.getElementById('itemLng').value = item.lng || '';
@@ -2445,7 +2524,6 @@
           : `Day ${currentDay} 일정 추가`;
         populateItemDaySelect(trip, currentDay);
         document.getElementById('itemTime').value = '';
-        document.getElementById('itemTransport').value = '';
         document.getElementById('itemPlace').value = '';
         document.getElementById('itemLat').value = '';
         document.getElementById('itemLng').value = '';
@@ -2491,7 +2569,6 @@
         id: editId || 'item-' + Date.now(),
         time: document.getElementById('itemTime').value.trim(),
         category: document.getElementById('itemCategory').value,
-        transport: document.getElementById('itemTransport').value || '',
         place: document.getElementById('itemPlace').value,
         lat: parseFloat(document.getElementById('itemLat').value) || null,
         lng: parseFloat(document.getElementById('itemLng').value) || null,
