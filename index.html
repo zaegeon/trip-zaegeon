@@ -2723,9 +2723,7 @@
       const headers = ['일차', '순서', '시간', '카테고리', '장소명', '비용(원)', '다음이동수단', '구간교통비(원)', '메모', '별점', '후기', '위도', '경도'];
       const escapeCsv = (val) => {
         const str = String(val ?? '');
-        if (/[",
-
-]/.test(str)) {
+        if (/[",\n\r]/.test(str)) {
           return `"${str.replace(/"/g, '""')}"`;
         }
         return str;
@@ -2735,8 +2733,7 @@
         ...rows.map(r => headers.map(h => escapeCsv(r[h])).join(','))
       ];
       // UTF-8 BOM 포함으로 엑셀에서 한글 깨짐 방지
-      const blob = new Blob(['﻿' + csvLines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       triggerBlobDownload(blob, getSafeExportFilename(trip, 'csv'));
       showSaveToast('CSV(.csv) 파일이 다운로드되었습니다.');
     }
