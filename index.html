@@ -554,7 +554,7 @@
 
   <!-- 정보 탭 전용 상세 팝업 모달 (포스터 사진, 테마명, 가격, 시놉시스, [홈페이지] 하이퍼링크) -->
   <div id="themeInfoModal" class="hidden fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
-    <div id="themeInfoModalContent" class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88dvh] overflow-y-auto"></div>
+    <div id="themeInfoModalContent" class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[88dvh] overflow-y-auto"></div>
   </div>
 
   <!-- MODAL A: 플레이 기록 등록/수정 모달 (고유 ID 코드는 내부 value로 연동되고 사용자 화면엔 매장·테마명으로 표시) -->
@@ -4502,16 +4502,25 @@
     function formatSoloRoomStatus(raw) {
       const s = String(raw ?? '').trim();
       if (!s || /^(x|없음|불가|미등록|-)$/i.test(s)) {
-        return { label: 'X', hasPrice: false, priceDetail: '' };
+        return { label: 'X', hasPrice: false, priceDetail: '', conditionText: '' };
       }
       if (/^o$/i.test(s)) {
-        return { label: 'O', hasPrice: true, priceDetail: '' };
+        return { label: 'O', hasPrice: true, priceDetail: '', conditionText: '' };
       }
-      const numFormatted = formatPriceNumber(s);
+      const priceMatch = s.match(/([0-9][0-9,]*\s*원?)/);
+      const pricePart = priceMatch ? priceMatch[1].trim() : '';
+      const condPart = pricePart
+        ? s.replace(pricePart, '').replace(/^[\s·,/()-]+|[\s·,/()-]+$/g, '').trim()
+        : '';
+      const numFormatted = pricePart ? formatPriceNumber(pricePart) : '';
+      const detailText = numFormatted
+        ? (String(numFormatted).endsWith('원') ? String(numFormatted) : `${numFormatted}원`)
+        : s;
       return {
         label: 'O',
         hasPrice: true,
-        priceDetail: numFormatted ? (String(numFormatted).endsWith('원') ? String(numFormatted) : `${numFormatted}원`) : s
+        priceDetail: detailText,
+        conditionText: condPart ? `조건: ${condPart}` : ''
       };
     }
 
@@ -4601,9 +4610,9 @@
         <div class="flex flex-col sm:flex-row gap-4">
           ${posterHtml}
           <div class="flex-1 space-y-2.5 text-sm min-w-0">
-            <!-- 첫행: [테마명 / 가격 / 플레이시간] -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
+            <!-- 첫행: [테마명 (2칸 확보로 한 줄 표기) / 가격 / 플레이시간] -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <div class="sm:col-span-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
                 <span class="block text-xs font-semibold text-slate-400">테마명</span>
                 <p data-hover-tip="${escapeAttr(t.theme_name || '')}" class="font-bold ${getThemeNameFitClass(t.theme_name)} whitespace-nowrap overflow-hidden text-ellipsis">${escapeAttr(t.theme_name || '-')}</p>
               </div>
@@ -4613,26 +4622,26 @@
                   ${priceMemoHoverHtml}
                 </div>
                 <div class="flex items-center gap-1 flex-wrap">
-                  <span class="font-bold text-sm">${escapeAttr(formattedPrice)}</span>
+                  <span class="font-bold text-sm whitespace-nowrap">${escapeAttr(formattedPrice)}</span>
                 </div>
               </div>
               <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1 min-w-0">
                 <span class="block text-xs font-semibold text-slate-400">플레이시간</span>
-                <span class="block font-bold text-sm text-slate-700 dark:text-slate-200">${escapeAttr(playtimeText || '-')}</span>
+                <span class="block font-bold text-sm text-slate-700 dark:text-slate-200 whitespace-nowrap">${escapeAttr(playtimeText || '-')}</span>
               </div>
             </div>
 
             <!-- 두번째 행: [물혼가/혼방가 유무] -->
             <div class="grid grid-cols-2 gap-2.5">
               <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
-                <span class="block text-xs font-semibold text-slate-400">물혼가 유무</span>
+                <span class="block text-xs font-semibold text-slate-400">물리적 혼방 가능?</span>
                 <span class="inline-block font-bold text-sm ${waterSoloStatus.state === 'yes' ? 'text-emerald-700 dark:text-emerald-300' : (waterSoloStatus.state === 'no' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400')}">${escapeAttr(waterSoloStatus.label)}</span>
               </div>
               <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700 rounded-xl p-2.5 space-y-1">
-                <span class="block text-xs font-semibold text-slate-400">혼방가 유무</span>
+                <span class="block text-xs font-semibold text-slate-400">혼방가</span>
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="inline-block font-bold text-sm ${soloRoomStatus.hasPrice ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'}">${escapeAttr(soloRoomStatus.label)}</span>
-                  ${soloRoomStatus.priceDetail ? `<span class="text-xs font-semibold text-slate-600 dark:text-slate-300">(${escapeAttr(soloRoomStatus.priceDetail)})</span>` : ''}
+                  ${soloRoomStatus.priceDetail ? `<span data-hover-tip="${escapeAttr(soloRoomStatus.conditionText || '')}" class="text-xs font-semibold text-slate-600 dark:text-slate-300 ${soloRoomStatus.conditionText ? 'cursor-help underline decoration-dotted' : ''}">(${escapeAttr(soloRoomStatus.priceDetail)})</span>` : ''}
                 </div>
               </div>
             </div>
